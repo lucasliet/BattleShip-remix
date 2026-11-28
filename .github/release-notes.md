@@ -1,26 +1,9 @@
 ## Highlights
 
-- **Remix 1P: the Kirby Team stage no longer crashes.** Two faults on that stage are fixed: a Kirby could appear as a
-  hat with no body and crash the game shortly after, and a Kirby whose copied power fires a projectile (Banjo's egg,
-  for example) crashed the game when it used its neutral special. Reported in issue #10.
-- **Remix text is drawn by the game, in front of or behind the same things as in Smash Remix.** The texts that Smash
-  Remix adds (stock counts and the Manual stock marks, the panel menus, the 12-Character Battle texts, player tags,
-  the match HUD of the Remix modes, Training rows, the pause legend, the stage select, Match Stats and more) were drawn
-  by the port over the whole picture, so the cursor hand, held tokens and menu panels passed behind them. They are now
-  drawn in the same layers as in Smash Remix: the hand covers "Shield" and the stock numbers, a menu panel covers the
-  text under it, and the Training rows go under the Z menu and the pause menu. The text keeps its place in widescreen
-  with 2D stretched, with 2D centred in 4:3 and with widescreen off, and inside each card of the panel menus. The edges
-  of the letters are a little softer than before, as the game draws them.
-- **12-Character Battle: the Random entry works in the Custom set.** The "?" slot picks a fighter when the match
-  starts, the loser slot shows the fighter that was rolled, and undo and reset bring the "?" back. The Custom legend
-  hides while the panel menu of the token holder is open, and "Game NN" on the results appears with the results label.
-- **Input Display** is drawn as game sprites, in the layer Smash Remix uses, instead of a separate overlay.
-- **Every Smash Remix patch was re-checked against the port** (all 2,007 of the ROM hack's patches, read one by one
-  from its assembly source). One missing piece was found and fixed: leaving the VS results screen could restart its
-  music as the screen tore down, and with Menu Music on a Random setting the character select then kept the results
-  track instead of playing menu music. The exit guard Smash Remix uses is now in place; on desktop the race did not
-  actually trigger, so this matches Smash Remix behavior on every audio backend rather than changing anything audible
-  there.
+- **Remix 1P no longer crashes after the first stage.** v2.0.1-port.14 kept the Remix text of a stage in memory that the
+  next stage reused. On macOS the run crashed as soon as its second stage started; on Windows it went on with a text
+  layer missing and crashed later, for example when a fire attack hit (issue #11). Every stage now starts with its own
+  text and sprite files.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
