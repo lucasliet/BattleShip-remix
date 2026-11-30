@@ -139,6 +139,8 @@ add_executable(remix_mode_tests EXCLUDE_FROM_ALL
     test_pika_rules.c
     test_results_rules.c
     test_vsresults_spot_rules.c
+    test_aobj_halfswap_ranges.cpp
+    ${CMAKE_SOURCE_DIR}/port/port_aobj_fixup.cpp
     ${CMAKE_SOURCE_DIR}/port/bridge/sprite_bitmap_row.c
     ${CMAKE_SOURCE_DIR}/port/remix/remix_font_decode.c
     ${CMAKE_SOURCE_DIR}/port/remix/remix_font_layout.c

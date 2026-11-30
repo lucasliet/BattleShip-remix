@@ -40,6 +40,8 @@
 #include "port_frame_profile.h"
 
 extern "C" void port_aobj_register_halfswapped_range(void *base, unsigned long size);
+extern "C" void port_aobj_evict_range(const void *base, unsigned long size);
+static void portForgetForceHeapLoadsInRange(uintptr_t lo, uintptr_t hi);
 
 // Bridge-local type definitions.
 // These MUST be ABI-compatible with the decomp definitions in lbtypes.h.
@@ -228,6 +230,10 @@ extern "C" void port_taskman_evict_arena_caches(const void *base, size_t size)
 	 * eliminates the variant-1/2/3 stale-data crash family — see
 	 * docs/bugs/linux_stale_scene_data_family_2026-05-11.md. */
 	portRelocInvalidateRange(base, size);
+
+	/* Fighter animation regions and heap loads of the old arena: docs/bugs/stale_halfswap_ranges_2026-11-30.md */
+	port_aobj_evict_range(base, (unsigned long)size);
+	portForgetForceHeapLoadsInRange(reinterpret_cast<uintptr_t>(base), reinterpret_cast<uintptr_t>(base) + size);
 
 	/* Variant 6 fix (silent particle/sprite corruption on cross-mode scene
 	 * transitions, e.g. Training → quit → VS with overlapping fighters):
@@ -645,6 +651,11 @@ extern "C" void portRelocLoadFileFromBytes(
 	extern void portPackedDisplayListCacheDeleteRange(const void *base, size_t size);
 	portPackedDisplayListCacheDeleteRange(ram_dst, copySize);
 	portRelocEvictFileRangesInRange(ram_dst, copySize);
+	/* A figatree file evicts and registers its own region once it is loaded. */
+	if (!is_fighter_figatree)
+	{
+		port_aobj_evict_range(ram_dst, (unsigned long)copySize);
+	}
 	memcpy(ram_dst, src_bytes, copySize);
 
 	/* lbRelocGetExternHeapFile sets sLBRelocExternFileHeap = heap so that
@@ -961,6 +972,7 @@ extern "C" void portRelocLoadFileFromBytesPrivate(
 	portTextureCacheDeleteRange(ram_dst, copySize);
 	extern void portPackedDisplayListCacheDeleteRange(const void *base, size_t size);
 	portPackedDisplayListCacheDeleteRange(ram_dst, copySize);
+	port_aobj_evict_range(ram_dst, (unsigned long)copySize);
 
 	memcpy(ram_dst, src_bytes, copySize);
 

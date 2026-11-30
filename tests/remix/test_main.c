@@ -144,6 +144,7 @@ extern void remixTestNessRules(void);
 extern void remixTestPikaRules(void);
 extern void remixTestResultsRules(void);
 extern void remixTestVSResultsSpotRules(void);
+extern void remixTestAobjHalfswapRanges(void);
 
 int main(void)
 {
@@ -284,6 +285,7 @@ int main(void)
     remixTestPikaRules();
     remixTestResultsRules();
     remixTestVSResultsSpotRules();
+    remixTestAobjHalfswapRanges();
 
     printf("%d checks, %d failed\n", gRemixTestChecks, gRemixTestFailures);
     return (gRemixTestFailures == 0) ? 0 : 1;
