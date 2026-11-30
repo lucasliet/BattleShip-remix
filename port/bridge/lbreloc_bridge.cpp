@@ -41,7 +41,9 @@
 
 extern "C" void port_aobj_register_halfswapped_range(void *base, unsigned long size);
 extern "C" void port_aobj_evict_range(const void *base, unsigned long size);
+extern "C" {
 static void portForgetForceHeapLoadsInRange(uintptr_t lo, uintptr_t hi);
+}
 
 // Bridge-local type definitions.
 // These MUST be ABI-compatible with the decomp definitions in lbtypes.h.
