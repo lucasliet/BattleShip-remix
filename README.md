@@ -320,7 +320,7 @@ PRs are welcome from anyone. Bugs go through the [issue form](https://github.com
 
 - Platform and game version (the "Version" line in the game menu); on Switch, also where the `.o2r` was generated
 - The exact fighter, stage and mode, and the steps to reproduce it
-- A screenshot for a graphics bug, or a video of the move for a gameplay bug
+- A screenshot for a graphics bug, or a video of the move for a gameplay bug (an unlisted YouTube link: GitHub refuses videos over 10 MB)
 - `ssb64.log` and `logs/BattleShip-Remix.log` from the run that reproduces the issue (both are overwritten on every launch, so copy them before opening the game again); on PS5 also `boot.txt`
 - SHA-1 of your ROM if extraction fails
 

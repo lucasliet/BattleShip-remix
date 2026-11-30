@@ -107,7 +107,11 @@ body:
     attributes:
       label: Evidence
       description: |
-        Drag a screenshot or a short video here. For a graphics bug, a screenshot is required; for a move or physics bug, a video of the move is required.
+        For a graphics bug, a screenshot is required; for a move or physics bug, a video of the move is required.
+
+        - **Screenshot:** drag it here.
+        - **Video:** upload it to YouTube as **Unlisted** (not Private, which we cannot open) and paste the link here, at the moment of the bug if you can (right-click the video, "Copy video URL at current time"). GitHub refuses videos over 10 MB, so dragging one here usually ends in "Failed to upload".
+
         If you can, also show the same thing in the original game or the Smash Remix ROM on an emulator so we know what it should look like.
     validations:
       required: true
