@@ -124,6 +124,8 @@ body:
 
         If the first-run extraction of the ROM failed, also attach `logs/asset-extract.log`: it sits next to `logs/BattleShip-Remix.log`, and the error screen prints its full path after "Log:".
 
+        **If the game crashed on Windows**, also attach the newest `crash_<number>.dmp` from the folder where you extracted the game. Each crash leaves its own file there, and it often tells us the cause when the logs cannot. Zip it if GitHub refuses it.
+
         Where they are:
         - **Windows:** `logs\BattleShip-Remix.log` is in the folder where you extracted the game. `ssb64.log` is in `%APPDATA%\BattleShip\`: paste that into the Explorer address bar.
         - **macOS:** `~/Library/Application Support/BattleShip-Remix/logs/BattleShip-Remix.log` and `~/Library/Application Support/BattleShip/ssb64.log` (note: `BattleShip`, without `-Remix`). In Finder, Go > Go to Folder (Cmd+Shift+G) and paste the folder.
