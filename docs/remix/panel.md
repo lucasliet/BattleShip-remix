@@ -131,7 +131,7 @@ Demo and intro scenes are ignored.
 makes the sprites of each port whose value is not 0, in GObj group 0x0B (hidden by the pause) and display link 0x17, placed by
 `ifremixinputdisplayrules.c` (Top or Bottom, per screen and mode). `ftRemixInputDisplayUpdate` (`ftMainProcUpdateInterrupt`) sends the sample each
 fighter reads this frame (after Input Delay and the D-pad transform; CPU samples too) and `ifRemixInputDisplayApply` tints the buttons, moves the
-joystick and fades its gate. `ifRemixInputDisplayClear` runs from `gmRemixModeSceneClear` at every scene change and at a Training reset, so no block
+joystick and fades its gate. `ifRemixInputDisplayClear` runs from `gmRemixModeSceneClear` at every task start (a Training reset is one), so no block
 keeps sprites of a freed scene. R is shown as R, not as A+Z; the match timer is not moved (`adjust_timer_position_`).
 
 **Size.** `state_table` is copied to `match_state_table`; Giant and Tiny use `multiplier_table`. `ftRemixSizeInitFighter` takes the panel

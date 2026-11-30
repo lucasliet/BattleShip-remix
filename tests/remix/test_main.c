@@ -143,6 +143,7 @@ extern void remixTestPianoBookRules(void);
 extern void remixTestNessRules(void);
 extern void remixTestPikaRules(void);
 extern void remixTestResultsRules(void);
+extern void remixTestVSResultsSpotRules(void);
 
 int main(void)
 {
@@ -282,6 +283,7 @@ int main(void)
     remixTestNessRules();
     remixTestPikaRules();
     remixTestResultsRules();
+    remixTestVSResultsSpotRules();
 
     printf("%d checks, %d failed\n", gRemixTestChecks, gRemixTestFailures);
     return (gRemixTestFailures == 0) ? 0 : 1;

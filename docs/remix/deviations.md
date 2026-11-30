@@ -119,7 +119,7 @@ read from the Remix RAM image. `itManagerMakeAppearActor` and `itManagerSetupCon
 | Remix patch | Port site |
 |---|---|
 | `Item.asm extend_item_spawn_`, spawn gfx, pre-pickup, throw, drop, player-collision tables | `itManagerMakeItem` (`itmanager.c`) -> `itRemixMakeItem`; `itmain.c` (hold, throw, drop); `ftcommonget.c` (consume); `ftmain.c` (touch) |
-| `Item.asm clear_active_custom_items_` | `scmanager.c` calls `itRemixClearActiveItems` on every scene change |
+| `Item.asm clear_active_custom_items_` | `syTaskmanStartTask` calls `itRemixClearActiveItems` at every task start |
 | `Character.grounded_script` table (0x800DE408), `Character.on_hit` (OnHit.asm 0x800E8244) | `mpCommonSetFighterLandingParams` -> `ftRemixRunGroundedScript`; `ftParamStopVoiceRunProcDamage` -> `ftRemixRunOnHit` (`ftremixchartables.c`) |
 | `Kirby.asm clone_power_action_swap_` | top of `ftMainSetStatus` -> `ftRemixKirbyCloneActionSwap` (`kirby/ftremixkirbyclone.c`) |
 | `DededeSpecial.asm` 27 inhale status patches | top of `ftMainSetStatus` -> `ftRemixDededeMapKirbyInhaleStatus` (one remap covers every site: the Dedede actions for Dedede, Kirby's `DEDEDE_NSP_*` actions for a Kirby or J Kirby whose hat id is 0x20 or more, `_kirby_hat_check`; ids in `dedede/ftremixdededeinhalerules.c`) |
@@ -304,7 +304,7 @@ test `tests/remix/test_sonic_classic_rules.c`. The state is read and written onl
   15 vanilla and 13 custom values) are adapted to the port's menu code.
 - **Item frequency and Pokemon voices.** `mnVSItemSwitchSetItemToggles` keeps `item_appearance_rate` even with every toggle off
   (`always_update_item_frequency_`); RANDOM Pokemon voice mode reads `syUtilsRandSeed()` where the asm reads RAM 0x800A0578 (not verified to be the same word).
-- **Scene change item clear.** `itRemixClearActiveItems` runs on every scene change (a superset of the asm's CSS/VS/Training/VS Results calls
+- **Task start item clear.** `itRemixClearActiveItems` runs at every task start (a superset of the asm's CSS/VS/Training/VS Results calls
   and of RTTF/BTT/BTP init).
 - **Japanese item sounds.** `ftremixjapanesesounds.c` takes the item's owner from the spawning fighter (`ITEM_FLAG_PARENT_FIGHTER`) and no
   owner otherwise; the asm reads stack slot 0x20(sp) of `itManagerMakeItem`, which that function never writes (DEVIATION in code). Toggle

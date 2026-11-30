@@ -184,8 +184,8 @@ the match makes later (countdown, GO!, GAME SET, item arrows, the scene fade), w
 ### Title, item switch, stage select, pause, Training and Input Display
 
 Measured (Gfx head peaks, no `DLBuffer OVERFLOW`): Training 4733 of 7680 with the Z menu open, Show Action and two Input Display
-blocks (buffer not raised); stage select 1899 of 3661 with all four lines. A Training Reset or Quick Reset calls `gmRemixModeSceneClear`
-(`sc1PTrainingRemixStartScene`) because it re-runs `scManagerFuncUpdate` without `scManagerRunLoop`; after five resets the layers, Reset Count, Z menu,
+blocks (buffer not raised); stage select 1899 of 3661 with all four lines. A Training Reset or Quick Reset is a new
+task, so `syTaskmanStartTask` calls `gmRemixModeSceneClear` for it; after five resets the layers, Reset Count, Z menu,
 Show Action rows and Input Display still draw. `ifRemixInputDisplayClear` runs from `gmRemixModeSceneClear`.
 
 | Screen | Layer | Room (display link), group | Slots | Made in |

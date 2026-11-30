@@ -1,9 +1,13 @@
 ## Highlights
 
-- **Remix 1P no longer crashes after the first stage.** v2.0.1-port.14 kept the Remix text of a stage in memory that the
-  next stage reused. On macOS the run crashed as soon as its second stage started; on Windows it went on with a text
-  layer missing and crashed later, for example when a fire attack hit (issue #11). Every stage now starts with its own
-  text and sprite files.
+- **1P runs no longer crash after the first stage.** In every 1P mode, v2.0.1-port.14 kept the Remix text of a stage in
+  memory that the next stage reused. Some runs crashed as the second stage loaded (issues #12 and #14); others went on with a text
+  layer missing and crashed later, for example when a fire attack hit (issues #11 and #13). Every stage now starts with
+  its own text and sprite files.
+- **Team Battle results no longer read outside their tables.** The places of the losing team came from memory next to the
+  table, which can crash the results screen before the victory poses (issue #14).
+- **Remix items no longer carry over between 1P stages.** Taking a Super or Poison Mushroom on a stage reached with
+  another one still active could crash the game; the other Remix item effects are reset as well.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.

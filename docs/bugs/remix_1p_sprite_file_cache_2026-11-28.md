@@ -47,9 +47,8 @@ The Training reset had met the same gap and called `gmRemixModeSceneClear` itsel
 ## Fix
 
 `syTaskmanStartTask` calls `gmRemixModeSceneClear` where it wipes the scene arena, next to the Kirby hat cache reset. The
-calls in `scManagerRunLoop` and in `sc1PTrainingRemixStartScene` are gone. `itRemixClearActiveItems` stays in
-`scManagerRunLoop`: it holds per-port state, and `Item.asm` clears it when the CSS, VS, Training and the results load, not
-between 1P stages.
+calls in `scManagerRunLoop` and in `sc1PTrainingRemixStartScene` are gone. `itRemixClearActiveItems` was left in
+`scManagerRunLoop` here, which was wrong (`remix_1p_item_state_2026-11-30.md`).
 
 ## Verification
 
@@ -64,6 +63,18 @@ Run: `SSB64_REMIX_1P_MODE=remix1p SSB64_SPGAME_AUTOWIN=240 scene.sh 17 <input> <
 The screens that use the text layers still draw them: the pause legend in VS, the Training rows and legend (also after a
 Quick Reset, Reset Count 1), the CSS panel menu of four ports, the 12CB character select before and after a match, the
 Training HUD.
+
+## Other reports of the same bug
+
+- Issue #12 (Windows, classic 1P, crash before the second round, every time; its log is of a run that never entered the
+  1P): the port.14 code run through the 1P CSS in `standard` mode crashes as its second stage loads, with a
+  heap-use-after-free under AddressSanitizer and `SSB64_SCENE_HEAP_FREE=1`. The bug is in every 1P mode, not only Remix 1P.
+- Issue #13 (Windows, classic and Remix 1P): the log has the stale token from `ifremixtextlayer.c:63`, then the layers of
+  every earlier stage, and the 20 game frames of its traceback are at the same offsets from the executable base as those
+  of issue #11. The script pointer is 16 instead of 4: another loop count popped by the same damaged fire scripts.
+- Issue #14, first part (Windows, classic 1P, Mario, crash on the VS screen after Link, with or without a Luigi partner):
+  the same second stage crash, no log attached. The fixed build runs the classic co-op with Luigi clean through seven fights or
+  bonus stages and into the eighth.
 
 ## Audit hook
 

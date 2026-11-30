@@ -14,7 +14,7 @@ and the positioned HUD text. Code: `decomp/src/gm/gmremixmode.c`, `gmremixmodecs
 - `SSB64_REMIX_MODE=default|12cb|tagteam|koth|smashketball|tugofwar` forces the mode for the whole run (tests without the menu). Test shortcuts of the modes (`SSB64_*`) are read through
   `remix_debug_env_int` / `remix_debug_env_text` (`port/remix/remix_debug.h`), never with `getenv` directly.
 - `scVSBattleStartBattle` writes `remix mode: mode=N rules=N time_limit=N stocks=N team=N` to the log at the start of each match (`gmRemixModeLogMatch`).
-- `gmRemixModeSceneClear()` (called from `scManagerRunLoop` on every scene change) clears the HUD labels and the mode sprites.
+- `gmRemixModeSceneClear()` (called from `syTaskmanStartTask` at every task start) clears the HUD labels and the mode sprites.
 
 ### CSS profile (`gmremixmodecss.c`)
 

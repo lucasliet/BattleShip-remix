@@ -100,5 +100,5 @@ the Banjo hat still run with `rc=0`.
 
 A port-side cache that holds a pointer into the scene arena must be reset in `syTaskmanStartTask`, not in
 `scManagerRunLoop`: the 1P run, and any other manager that starts several tasks, never returns to that loop between
-them. `itRemixClearActiveItems` and `gmRemixModeSceneClear` stay in `scManagerRunLoop` because they hold state, not
-arena pointers.
+them. This applies to every one of them: `gmRemixModeSceneClear` and `itRemixClearActiveItems`, left in `scManagerRunLoop`
+by this fix, were the next two cases (`remix_1p_sprite_file_cache_2026-11-28.md`, `remix_1p_item_state_2026-11-30.md`).

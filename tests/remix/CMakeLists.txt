@@ -138,6 +138,7 @@ add_executable(remix_mode_tests EXCLUDE_FROM_ALL
     test_ness_rules.c
     test_pika_rules.c
     test_results_rules.c
+    test_vsresults_spot_rules.c
     ${CMAKE_SOURCE_DIR}/port/bridge/sprite_bitmap_row.c
     ${CMAKE_SOURCE_DIR}/port/remix/remix_font_decode.c
     ${CMAKE_SOURCE_DIR}/port/remix/remix_font_layout.c
@@ -286,6 +287,7 @@ add_executable(remix_mode_tests EXCLUDE_FROM_ALL
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnplayers/mnremixbonusmodesrules.c
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnmaps/mnremixstagepanelrules.c
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnvsmode/mnremixresultsrules.c
+    ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnvsmode/mnvsresultsspotrules.c
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnmaps/mnremixstagetournamentrules.c
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnmaps/mnremixstageroulette.c
     ${CMAKE_SOURCE_DIR}/decomp/src/mn/mnmaps/mnremixstagegridrules.c
