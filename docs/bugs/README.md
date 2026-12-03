@@ -6,6 +6,7 @@ This directory documents significant bugs encountered during the port, their sym
 
 | Date | Slug | Summary |
 |------|------|---------|
+| 2026-12-03 | [remix_master_hand_non_boss_defeat](remix_master_hand_non_boss_defeat_2026-12-03.md) | Issue #15: a Master Hand reaching its hit points outside the 1P final stage (co-op partner, VS) started the stage defeat sequence and crashed on its missing wallpaper; it now loses a stock and respawns |
 | 2026-11-30 | [remix_status_word_lp64_overlap](remix_status_word_lp64_overlap_2026-11-30.md) | Slippy's aerial down special crashed: its gravity delay, reached by N64 offset, is the low half of the reflector effect pointer on LP64. Same class: Super Sonic's aerial down special delay and the shieldstun read by level 10 CPUs. All three use the named fields |
 | 2026-11-30 | [stale_halfswap_ranges](stale_halfswap_ranges_2026-11-30.md) | Issue #13 follow-up: the regions of halfswapped fighter animations outlived the scene arena, so spline data of a later stage loaded there was corrupted (rare crash loading Board the Platforms with Super Sonic). `port_aobj_evict_range` drops them when the arena is recycled or another file loads over them |
 | 2026-11-30 | [vsresults_team_spot_oob](vsresults_team_spot_oob_2026-11-30.md) | VS results (issue #14): `mnVSResultsGetSpot` indexed `aheads` below its first word for the losers of a team battle; the N64 reads the neighbouring `places`, a host build reads garbage. Both tables are one array in `mnVSResultsSpotRulesGet` |

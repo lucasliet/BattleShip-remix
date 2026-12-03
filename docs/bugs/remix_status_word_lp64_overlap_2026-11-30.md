@@ -5,6 +5,9 @@ Report: recompstore, Steam Deck, v2.0.1-port.14: "if slippy shines, the game cra
 
 Code: `decomp/src/ft/ftremix/slippy/ftremixslippy.c`, `ssonic/ftremixssonicdsp.c`, `ftremixaiweight.c`.
 
+Issue #16 (Dark Samus neutral special against a Slippy reflector) is the same crash: both dumps come from a v2.0.1-port.15
+test build made before this fix and stop in `ftFoxSpecialLwUpdateEffect`. The published v2.0.1-port.15 has the fix.
+
 ## Root cause
 
 `ftRemixFighterWord` maps an N64 offset into `status_vars` byte for byte. That holds while only Remix routines use the words.

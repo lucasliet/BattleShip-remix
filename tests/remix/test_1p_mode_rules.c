@@ -139,6 +139,15 @@ static void testMasterHandSlotNeedsTheCpuPlayerKind(void)
     CHECK_EQ(0, sc1PRemixSlotIsCpuMasterHand(1, 0));
 }
 
+static void testOnlyTheFinalStageEnemyMasterHandEndsTheStage(void)
+{
+    CHECK_EQ(1, sc1PRemixMasterHandEndsStage(1, 1, 1));
+    CHECK_EQ(0, sc1PRemixMasterHandEndsStage(1, 0, 0));
+    CHECK_EQ(0, sc1PRemixMasterHandEndsStage(1, 0, 1));
+    CHECK_EQ(0, sc1PRemixMasterHandEndsStage(1, 1, 0));
+    CHECK_EQ(0, sc1PRemixMasterHandEndsStage(0, 0, 0));
+}
+
 static void testMenuEdgeWaitFollowsTheDirectionOfTheMove(void)
 {
     CHECK_EQ(1, sc1PRemixModeMenuAddsEdgeWait(1, 5, 5));
@@ -172,6 +181,7 @@ void remixTest1PModeRules(void)
     RUN_TEST(testBonusStartCheerIsSkippedOnlyWhenTheToggleIsBonus);
     RUN_TEST(testBonusStartCheerFollowsThePreviousScreen);
     RUN_TEST(testMasterHandSlotNeedsTheCpuPlayerKind);
+    RUN_TEST(testOnlyTheFinalStageEnemyMasterHandEndsTheStage);
     RUN_TEST(testMenuEdgeWaitFollowsTheDirectionOfTheMove);
     RUN_TEST(testMenuWrapAddsNoEdgeWait);
 }
