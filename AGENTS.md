@@ -45,6 +45,15 @@ gh issue view <number> -R lucasliet/BattleShip-remix --json number,title,state,a
 New issues arrive through `.github/ISSUE_TEMPLATE/bug_report.yml` (platform, version, ROM, fighter/stage/mode, steps,
 evidence, logs); blank issues are disabled.
 
+### Requests waiting on a future implementation
+
+These were answered as out of scope for now, with a promise to tell the reporter if that changes. When a change
+implements one, comment on its issue (ask the owner before posting).
+
+| Issue | Request | Answer given |
+|---|---|---|
+| [#17](https://github.com/lucasliet/BattleShip-remix/issues/17) | Support for [Smash Remix + Extra](https://github.com/joaorb64/smashremix-plus-extra), another patch of the game | No plans for now; the issue stays on record and the reporter is told if it gets implemented |
+
 ---
 
 ## Self-contained toolchain — nothing on the system
