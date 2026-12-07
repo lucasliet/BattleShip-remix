@@ -1,9 +1,13 @@
 ## Highlights
 
 - **A defeated Master Hand no longer crashes the game outside the 1P final stage.** A Master Hand that ran out of hit
-  points as a Classic Co-op partner or in VS started the final stage victory sequence and crashed. It now loses a stock
+  points as a 1P Co-op partner or in VS started the final stage victory sequence and crashed. It now loses a stock
   and comes back with full hit points; in Training it takes no stock. Defeating the final stage boss is unchanged
   (issue #15).
+- **Android no longer opens the port menu accidentally mid-match.** System Back gestures and drags off the on-screen
+  menu button no longer trigger the menu while touch controls are active (Back still closes an open menu, and physical
+  controllers still open it with Select or Back). Physical controllers also no longer open the menu on B through SDL's
+  HIDAPI/Escape fallback.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
