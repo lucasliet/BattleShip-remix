@@ -594,9 +594,12 @@ void MountModsDir() {
  * mounted in the ArchiveManager for the rest of the session — Hot Reload would
  * recompile it from the still-mounted VFS and Rescan would still list it.
  * Removing the stale archive here lets both reflect deletions. Only archives
- * carrying a manifest.json or listed under mods/ are considered, so the base
- * game + shader archives are never touched. Call with mod scripts already unloaded (the loaded image
- * is independent of the archive, but unloading first keeps state consistent). */
+ * carrying a manifest.json or mounted from a mods/ folder are considered, so the
+ * base game + shader archives are never touched. A deleted archive without a
+ * manifest is dropped only from the data folder's mods/, where it would stay
+ * mounted next to the one it replaced. Call with mod scripts already unloaded
+ * (the loaded image is independent of the archive, but unloading first keeps
+ * state consistent). */
 void UnmountMissingMods() {
 	namespace fs = std::filesystem;
 	auto rm = sContext ? sContext->GetResourceManager() : nullptr;
@@ -607,9 +610,11 @@ void UnmountMissingMods() {
 	if (!archives) return;
 
 	std::unordered_set<std::string> shadowed;
-	for (const fs::path& path : ssb64::mods::findShadowedModArchives(ModSearchRoots())) {
+	const std::vector<fs::path> roots = ModSearchRoots();
+	for (const fs::path& path : ssb64::mods::findShadowedModArchives(roots)) {
 		shadowed.insert(path.generic_string());
 	}
+	const std::string dataMods = roots.size() > 1 ? roots.front().generic_string() + "/" : "";
 
 	/* Collect first, then remove — don't mutate the manager's list mid-walk. */
 	std::vector<std::string> stale;
@@ -619,8 +624,9 @@ void UnmountMissingMods() {
 			stale.push_back(a->GetPath());
 			continue;
 		}
-		if (!a->HasFile("manifest.json")) continue; /* not a mod */
 		const std::string path = a->GetPath();
+		const bool isInDataMods = !dataMods.empty() && path.starts_with(dataMods);
+		if (!isInDataMods && !a->HasFile("manifest.json")) continue; /* not a mod */
 		std::error_code ec;
 		if (!fs::exists(fs::path(path), ec)) {
 			stale.push_back(path);
