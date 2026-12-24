@@ -6,6 +6,8 @@ This directory documents significant bugs encountered during the port, their sym
 
 | Date | Slug | Summary |
 |------|------|---------|
+| 2026-12-24 | [pause_reset_legend_icons](pause_reset_legend_icons_2026-12-24.md) | Pause legends: the icons stayed on screen for a moment after A+B+Z+R, and the texts were missing from the second pause of a match on, because the unpause ejected their layer; they also vanished before the icons at the unpause |
+| 2026-12-24 | [windows_pause_crash](windows_pause_crash_2026-12-24.md) | **OPEN, not reproduced** #28 Crash on every pause on one Windows machine: the published port.17 binary pauses under Wine in every mode tried; waiting for the log and dump |
 | 2026-12-22 | [coop_css_closed_slots](coop_css_closed_slots_2026-12-22.md) | Buttons of the closed slots 3 and 4 still opened them on the co-op and 12-Character Battle character selects, with "Mario" announced for the empty slot |
 | 2026-12-22 | [coop_friendly_fire](coop_friendly_fire_2026-12-22.md) | #24 Classic Co-op partners hit each other with friendly fire off: the override of the stage table's team attack had been deleted |
 | 2026-12-22 | [low_heap_items_never_destroyed](low_heap_items_never_destroyed_2026-12-22.md) | #25 Exploded bombs kept hurting and hammers never ended when the heap sat below 4 GB: `itMainDestroyItem` refused every low address |

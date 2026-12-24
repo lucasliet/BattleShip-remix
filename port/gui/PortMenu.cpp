@@ -15,6 +15,7 @@
 #include "remix/remix_symbols.h"
 #include "PortMenu.h"
 #include "../port_log.h"
+#include "../android_touch_overlay.h"
 
 #include "Compat.h"
 #include "../enhancements/enhancements.h"
@@ -1262,6 +1263,21 @@ void PortMenu::AddMenuSettings() {
     path.sidebarName = "Input Mappings";
     path.column = SECTION_COLUMN_1;
     AddSidebarEntry("Settings", "Input Mappings", 1);
+
+#if defined(__ANDROID__)
+    AddWidget(path, "Touch Controls", WIDGET_SEPARATOR_TEXT);
+    AddWidget(path, "Touch Controls Size", WIDGET_CVAR_SLIDER_INT)
+        .CVar(PORT_TOUCH_CONTROLS_SCALE_CVAR)
+        .RaceDisable(false)
+        .Options(IntSliderOptions()
+                     .Min(PORT_TOUCH_CONTROLS_SCALE_MIN)
+                     .Max(PORT_TOUCH_CONTROLS_SCALE_MAX)
+                     .DefaultValue(PORT_TOUCH_CONTROLS_SCALE_DEFAULT)
+                     .Step(5)
+                     .Format("%d%%")
+                     .Tooltip("Size of the on-screen stick and buttons. Close the menu to see it. Large sizes stop "
+                              "growing where the buttons would overlap."));
+#endif
 
     AddWidget(path, "Controller", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Controller Configuration", WIDGET_WINDOW_BUTTON)

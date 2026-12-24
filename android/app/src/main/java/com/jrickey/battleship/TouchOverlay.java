@@ -19,8 +19,10 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * On-screen touch controls for the SSB64 port.
@@ -61,6 +63,8 @@ public final class TouchOverlay {
     /** Is the LUS menu currently visible? Polled to hide the overlay so
      *  touches pass through to ImGui. */
     public static native boolean isMenuVisible();
+    /** Size of the controls chosen in the port menu, in percent. */
+    public static native int getControlsScalePercent();
 
     /** Trigger-axis convention shared by C++ + Java.
      *
@@ -99,6 +103,15 @@ public final class TouchOverlay {
     private static Handler sUiHandler;
     private static Runnable sMenuPoller;
 
+    /** Receives the size of the controls in percent whenever it changes. */
+    private interface ScaleListener {
+        void onScaleChanged(int percent);
+    }
+
+    /** Every resizable control of the installed overlay, and the size they have now. */
+    private static final List<ScaleListener> sScaleListeners = new ArrayList<>();
+    private static int sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
+
     /** Tear down listeners/pollers registered by install(). Call from the
      *  Activity's onDestroy. */
     public static void uninstall() {
@@ -112,6 +125,7 @@ public final class TouchOverlay {
         }
         sUiHandler = null;
         sMenuPoller = null;
+        sScaleListeners.clear();
     }
 
     /**
@@ -121,6 +135,8 @@ public final class TouchOverlay {
      */
     public static void install(Activity activity) {
         FrameLayout root = new FrameLayout(activity);
+        sScaleListeners.clear();
+        sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
 
         // Two sibling layers under `root`, so we can show/hide them
         // independently:
@@ -145,6 +161,7 @@ public final class TouchOverlay {
 
         // Left half of gameplayLayer: analog stick capture region.
         AnalogStickView stick = new AnalogStickView(activity);
+        sScaleListeners.add(stick::setScalePercent);
         stick.setLayoutParams(new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT));
@@ -178,12 +195,13 @@ public final class TouchOverlay {
                      R.drawable.btn_n64_a, 120,
                      Gravity.BOTTOM | Gravity.END,    24,  60);
         addBtnButton(activity, gameplayLayer, "B",     SDL_CONTROLLER_BUTTON_B,
-                     R.drawable.btn_n64_b, 110,
-                     Gravity.BOTTOM | Gravity.END,   150,  90);
+                     R.drawable.btn_n64_b, TouchControlsScale.B_DIAMETER_DP,
+                     Gravity.BOTTOM | Gravity.END,
+                     TouchControlsScale.B_MARGIN_END_DP, TouchControlsScale.B_MARGIN_BOTTOM_DP);
 
         // Start at bottom-center — well away from A to avoid mistaps.
         addBtnButton(activity, gameplayLayer, "Start", SDL_CONTROLLER_BUTTON_START,
-                     R.drawable.btn_n64_start, 70,
+                     R.drawable.btn_n64_start, TouchControlsScale.START_DIAMETER_DP,
                      Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 24);
 
         // ── Shoulder/trigger row (top-right corner) ─────────────────────
@@ -191,12 +209,12 @@ public final class TouchOverlay {
         // raw-value convention.
         addAxisButton(activity, gameplayLayer, "Z",
                       SDL_CONTROLLER_AXIS_TRIGGERLEFT,
-                      R.drawable.btn_n64_z, 90,
-                      Gravity.TOP | Gravity.END,   130, 24);
+                      R.drawable.btn_n64_z, TouchControlsScale.SHOULDER_DIAMETER_DP,
+                      Gravity.TOP | Gravity.END,   130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
         addAxisButton(activity, gameplayLayer, "R",
                       SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
-                      R.drawable.btn_n64_r, 90,
-                      Gravity.TOP | Gravity.END,    24, 24);
+                      R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
+                      Gravity.TOP | Gravity.END,    24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
 
         // ── Menu (top-left corner) — lives in its own layer. ────────────
         addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
@@ -215,7 +233,7 @@ public final class TouchOverlay {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         installControllerWatcher(activity, gameplayLayer, menuLayer);
-        installMenuVisibilityPoller(activity, gameplayLayer, menuLayer);
+        installMenuVisibilityPoller(root, gameplayLayer, menuLayer);
     }
 
     /**
@@ -238,6 +256,33 @@ public final class TouchOverlay {
         } catch (UnsatisfiedLinkError e) {
             return false;
         }
+    }
+
+    private static int getControlsScalePercentSafe() {
+        try {
+            return getControlsScalePercent();
+        } catch (UnsatisfiedLinkError e) {
+            return TouchControlsScale.DEFAULT_PERCENT;
+        }
+    }
+
+    /**
+     * Applies the size chosen in the port menu to every control. Does nothing while the size is unchanged.
+     *
+     * @param root overlay root, whose size limits how large the controls may get
+     */
+    private static void refreshControlsScale(View root) {
+        float density = root.getResources().getDisplayMetrics().density;
+        int percent = TouchControlsScale.effectivePercent(
+            getControlsScalePercentSafe(), root.getWidth() / density, root.getHeight() / density);
+        if (percent == sAppliedScalePercent) {
+            return;
+        }
+        sAppliedScalePercent = percent;
+        for (ScaleListener listener : sScaleListeners) {
+            listener.onScaleChanged(percent);
+        }
+        Log.i(TAG, "touch controls size: " + percent + "%");
     }
 
     static boolean areVirtualControlsActive() {
@@ -277,18 +322,19 @@ public final class TouchOverlay {
     }
 
     /**
-     * Poll overlay visibility on a 100ms cadence. We poll because the menu
+     * Poll overlay visibility and the size of the controls on a 100ms cadence. We poll because the menu
      * can close from inside (X button, ESC), not just from our hamburger tap,
      * and neither event pushes a signal to Java. 100ms is cheap and
      * imperceptible. The actual show/hide decision lives in
      * {@link #refreshOverlayVisibility}.
      */
-    private static void installMenuVisibilityPoller(Activity activity,
+    private static void installMenuVisibilityPoller(View root,
                                                     View gameplayLayer,
                                                     View menuLayer) {
         final Handler ui = new Handler(Looper.getMainLooper());
         Runnable poller = new Runnable() {
             @Override public void run() {
+                refreshControlsScale(root);
                 refreshOverlayVisibility(gameplayLayer, menuLayer);
                 ui.postDelayed(this, 100);
             }
@@ -474,16 +520,10 @@ public final class TouchOverlay {
                                     String label, int drawableRes, int diameterDp,
                                     int gravity,
                                     int marginEndDp, int marginVerticalDp) {
-        int sizePx       = dp(ctx, diameterDp);
-        int marginEndPx  = dp(ctx, marginEndDp);
-        int marginVertPx = dp(ctx, marginVerticalDp);
         Drawable bg = ctx.getResources().getDrawable(drawableRes, ctx.getTheme());
 
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sizePx, sizePx, gravity);
-        if ((gravity & Gravity.BOTTOM) != 0) lp.bottomMargin = marginVertPx;
-        if ((gravity & Gravity.TOP)    != 0) lp.topMargin    = marginVertPx;
-        if ((gravity & Gravity.END)    != 0) lp.rightMargin  = marginEndPx;
-        if ((gravity & Gravity.START)  != 0) lp.leftMargin   = marginEndPx;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(0, 0, gravity);
+        applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, TouchControlsScale.DEFAULT_PERCENT);
 
         if (label == null) {
             // Icon baked into the drawable, no text overlay.
@@ -491,6 +531,10 @@ public final class TouchOverlay {
             iv.setImageDrawable(bg);
             iv.setLayoutParams(lp);
             root.addView(iv);
+            sScaleListeners.add(percent -> {
+                applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+                iv.setLayoutParams(lp);
+            });
             return iv;
         }
 
@@ -510,7 +554,8 @@ public final class TouchOverlay {
         tv.setText(label);
         tv.setTextColor(Color.WHITE);
         // Single chars get a bigger glyph; "Start" stays modest so it fits.
-        tv.setTextSize(label.length() <= 1 ? 32f : 16f);
+        float labelSp = label.length() <= 1 ? 32f : 16f;
+        tv.setTextSize(labelSp);
         // Subtle shadow keeps the label readable over any background hue.
         tv.setShadowLayer(4f, 0f, 1.5f, Color.argb(0xC0, 0, 0, 0));
         tv.setGravity(Gravity.CENTER);
@@ -522,7 +567,31 @@ public final class TouchOverlay {
         host.addView(tv);
 
         root.addView(host);
+        sScaleListeners.add(percent -> {
+            applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+            host.setLayoutParams(lp);
+            tv.setTextSize(labelSp * percent / 100f);
+        });
         return host;
+    }
+
+    /**
+     * Sets the size and margins of a button. Both scale, so the buttons keep their arrangement around their corner.
+     *
+     * @param lp layout parameters to change; their gravity says which margins apply
+     * @param percent size of the controls in percent
+     */
+    private static void applyButtonScale(Context ctx, FrameLayout.LayoutParams lp, int diameterDp,
+                                         int marginEndDp, int marginVerticalDp, int percent) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int marginEndPx  = TouchControlsScale.scaledPx(marginEndDp, percent, density);
+        int marginVertPx = TouchControlsScale.scaledPx(marginVerticalDp, percent, density);
+        lp.width  = TouchControlsScale.scaledPx(diameterDp, percent, density);
+        lp.height = lp.width;
+        if ((lp.gravity & Gravity.BOTTOM) != 0) lp.bottomMargin = marginVertPx;
+        if ((lp.gravity & Gravity.TOP)    != 0) lp.topMargin    = marginVertPx;
+        if ((lp.gravity & Gravity.END)    != 0) lp.rightMargin  = marginEndPx;
+        if ((lp.gravity & Gravity.START)  != 0) lp.leftMargin   = marginEndPx;
     }
 
     /** Visual feedback on touch: 92% scale + 70% alpha while held. */

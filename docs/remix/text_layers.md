@@ -202,7 +202,8 @@ Show Action rows and Input Display still draw. `ifRemixInputDisplayClear` runs f
 
 - The Training Z menu panel (link 22) and the vanilla pause menu are drawn after camera 32, so the rows are tinted and covered by them; a
   long action name no longer runs over the menu. The `sc1ptrainingremixaction.c` skip and the `deviations.md` row are removed.
-- The pause layer is made once per battle scene with order 0x40000000 and not per pause: a layer id is only freed at the scene change.
+- The pause layer is opened once per battle scene with order 0x40000000, because a layer id is only freed at the scene change. The end
+  of a pause ejects its GObj with the pause link, so `ifRemixPauseLegendReset` makes the GObj again at the next pause.
   A scene has now at most 6 layers in the battle (tags, KOTH or counter, banner, pause, and in Training the two Training ones).
 - **Input Display** (InputDisplay.asm `create_input_display_objects_` and `update_input_display_`): L, R, A, B, Z, the four C arrows, the
   D-pad body and its four arms, the joystick gate and the joystick, 16 sprites per port in the order of the asm, anchored to the X

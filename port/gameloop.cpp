@@ -53,6 +53,10 @@
 extern "C" bool port_drain_pending_menu_toggle(void);
 #endif
 
+#if defined(__ANDROID__)
+#include "android_touch_overlay.h"
+#endif
+
 #include "port_log.h"
 #include "renderdoc_trigger.h"
 #include "port_frame_profile.h"
@@ -763,6 +767,10 @@ void PortPushFrame(void)
 #if !defined(BATTLESHIP_UWP)
 	ssb64::enhancements::TickDiscordPresence(); // DRP
 #endif
+#endif
+
+#if defined(__ANDROID__)
+	port_touch_overlay_sync_scale();
 #endif
 
 #if defined(__ANDROID__) || defined(__PS5__)

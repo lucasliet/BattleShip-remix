@@ -8,6 +8,10 @@
   moment and changes when the pack's version is loaded (issue #26).
 - **Holding B on controllers 3 and 4 leaves the 12-Character Battle character select again.** It had stopped working in
   the previous release.
+- **The pause legends keep their texts after the first pause of a match**, and so does the reset request of the
+  12-Character Battle. When the pause ends or the match is reset, the texts and the icons now leave the screen together.
+- **The Android touch controls can be resized.** Open the menu and go to Settings > Input Mappings > Touch Controls Size,
+  from 50% to 150%. Large sizes stop growing where the buttons would overlap (issue #29).
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.

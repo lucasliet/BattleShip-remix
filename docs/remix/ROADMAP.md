@@ -835,6 +835,14 @@ not hold). Follow-ups land here.
   with a heavy test pack on Linux). Open until the reporter confirms it. See
   [log_write_stutter](../bugs/log_write_stutter_2026-12-22.md) and
   [hires_pack_decode_stutter](../bugs/hires_pack_decode_stutter_2026-12-23.md).
+- [x] T17.12 (#29) Size option for the Android touch controls, a port-only extension. See "Touch controls size" in
+  [android_port_status](../android_port_status_2026-05-01.md).
+- [ ] T17.13 (#28) Crash on pause on one Windows machine. Not reproduced, cause unknown. The published port.17 Windows
+  binary and the current source were checked; waiting for the reporter's log and dump. See
+  [windows_pause_crash](../bugs/windows_pause_crash_2026-12-24.md).
+- [x] T17.14 The pause legends keep their texts after the first pause of a match, and the A+B+Z+R reset hides them outside
+  the 12-Character Battle too (`gentlemens_reset_`). At the unpause the texts stay as long as the icons. Checked in VS, Break the Targets and the 12-Character Battle.
+  See [pause_reset_legend_icons](../bugs/pause_reset_legend_icons_2026-12-24.md).
 - [ ] T17.7 (#22) No audio on SteamOS. A failed start no longer disables sound for good; the cause of the first failure on
   the reporter's device needs its log. See [audio_null_backend_saved](../bugs/audio_null_backend_saved_2026-12-22.md).
 

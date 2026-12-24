@@ -86,6 +86,26 @@ Companion mitigations that are still required (live in
 without code changes — user-configurable remappings via the LUS UI
 still work.
 
+### Touch controls size (#29)
+
+Port-only extension; neither the original game nor Smash Remix has touch controls, so there is no source behavior to match.
+
+- **Activation:** port menu, Settings > Input Mappings > Touch Controls Size, 50% to 150% (the - and + buttons change it by 5).
+  Android only. Saved as `gSettings.TouchControlsScale`. Default 100%, which keeps the sizes and positions used before the
+  option.
+- **What scales:** every button with its label and its distance to its corner, the menu button, and the stick with the
+  drag distance of full deflection. The stick centre and the left half of the screen that captures it do not change.
+- **Limit:** above 100% the controls stop growing where Z/R and B, or Start and B, would overlap
+  (`TouchControlsScale.effectivePercent`). At 100% or less the chosen value is always used.
+- **Threads:** the CVar store belongs to the game thread. `port_touch_overlay_sync_scale` copies the value once per frame
+  and the overlay's 100 ms poll reads the copy. The overlay is hidden while the menu is open, so the new size shows when
+  the menu closes.
+- **Tests:** `tests/android/TouchControlsScaleTest.java` (plain Java, no device). On an Android 14 emulator the
+  overlay at 100% was pixel-identical to a build without the option; 50% and 150% (limited to 115% there: the overlay
+  is 954 px high at 420 dpi) were set with the slider, 150% was still applied after a restart, and the buttons and the
+  stick (50% and 100%) drove the game menus. The game picture itself is black on that emulator, with and without the
+  option. Not tested on a phone.
+
 ### ROM extraction architecture
 
 We **never ship Nintendo content**. `BattleShip.o2r` is generated

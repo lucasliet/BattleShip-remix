@@ -19,12 +19,12 @@ public final class AnalogStickView extends View {
     private static final int SDL_AXIS_LEFTY = 1;
 
     /** Pixels of drag distance that map to full deflection on the SDL axis. */
-    private final int mDeflectionPx;
+    private int mDeflectionPx;
 
     /** Visual radius for the outer ring. */
-    private final int mRingPx;
+    private int mRingPx;
     /** Visual radius for the moving thumb. */
-    private final int mThumbPx;
+    private int mThumbPx;
 
     private final Paint mRingPaint;
     private final Paint mThumbPaint;
@@ -40,9 +40,7 @@ public final class AnalogStickView extends View {
     public AnalogStickView(Context ctx) {
         super(ctx);
         float density = ctx.getResources().getDisplayMetrics().density;
-        mDeflectionPx = Math.round(80f * density);
-        mRingPx       = Math.round(70f * density);
-        mThumbPx      = Math.round(34f * density);
+        setScalePercent(TouchControlsScale.DEFAULT_PERCENT);
 
         mRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mRingPaint.setStyle(Paint.Style.STROKE);
@@ -51,6 +49,19 @@ public final class AnalogStickView extends View {
 
         mThumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mThumbPaint.setColor(Color.argb(0xA0, 0x33, 0x99, 0xFF));
+    }
+
+    /**
+     * Resizes the ring, the thumb and the drag distance of full deflection.
+     *
+     * @param percent size of the controls in percent
+     */
+    void setScalePercent(int percent) {
+        float density = getResources().getDisplayMetrics().density;
+        mDeflectionPx = TouchControlsScale.scaledPx(80f, percent, density);
+        mRingPx       = TouchControlsScale.scaledPx(70f, percent, density);
+        mThumbPx      = TouchControlsScale.scaledPx(34f, percent, density);
+        invalidate();
     }
 
     @Override

@@ -26,6 +26,8 @@
 #include <ship/window/Window.h>
 #include <ship/window/gui/Gui.h>
 
+#include "android_touch_overlay.h"
+
 #include <android/log.h>
 #include <jni.h>
 
@@ -146,6 +148,20 @@ Java_com_jrickey_battleship_TouchOverlay_setAxis(
 // keydown to land in the right frame slot, and SDL backend event timing
 // from a JNI-thread push didn't consistently line up.
 static std::atomic<bool> sMenuTogglePending{false};
+
+// The Android UI thread must not read the CVar store, which the game thread changes: the game thread copies the
+// value here every frame and TouchOverlay polls the copy.
+static std::atomic<int> sControlsScalePercent{PORT_TOUCH_CONTROLS_SCALE_DEFAULT};
+
+extern "C" void port_touch_overlay_sync_scale(void) {
+    sControlsScalePercent.store(CVarGetInteger(PORT_TOUCH_CONTROLS_SCALE_CVAR, PORT_TOUCH_CONTROLS_SCALE_DEFAULT));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_jrickey_battleship_TouchOverlay_getControlsScalePercent(
+    JNIEnv * /*env*/, jclass /*clazz*/) {
+    return sControlsScalePercent.load();
+}
 
 extern "C" bool port_drain_pending_menu_toggle(void) {
     return sMenuTogglePending.exchange(false);
