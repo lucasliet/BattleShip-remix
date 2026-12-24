@@ -6,6 +6,10 @@
   "RecompLauncher" in the README.
 - **The macOS app shows its real version in Finder** instead of 0.0.0, and says that it needs macOS 15 or later. Before, an
   older system tried to open it and failed.
+- **Portable mode on Linux.** Create a `BattleShip-Remix-data` folder next to the AppImage, or start it with
+  `--data-dir <folder>`, and the save, settings, logs, texture packs and mods stay there. Without them nothing changes. See
+  "Portable mode" in the README (issue #27).
+- **C mods load in the Linux AppImage.** Mods in the folder that **Open Mods Folder** opens were ignored.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
