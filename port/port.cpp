@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <optional>
 #include <typeinfo>
 #include <unordered_set>
 
@@ -39,6 +40,10 @@
 #if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
 #define PORT_LAUNCHER_SUPPORT 1
 #include "launcher_support.h"
+#endif
+#if defined(__linux__) && defined(PORT_LAUNCHER_SUPPORT)
+#define PORT_PORTABLE_MODE 1
+#include "portable_mode.h"
 #endif
 #include "bridge/audio_bridge.h"
 #include "bridge/framebuffer_capture.h"
@@ -1493,12 +1498,22 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	std::optional<std::filesystem::path> launcherLogs;
+#ifdef PORT_PORTABLE_MODE
+	std::optional<std::filesystem::path> portableHome;
+	bool isDataDirRequested = false;
+#endif
 	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
 	ssb64::LauncherOptions launcherOptions;
 	try {
 		launcherOptions = ssb64::parseLauncherOptions(arguments);
 		sGameRomPath = launcherOptions.romPath;
 		launcherLogs = ssb64::enableLauncherHome();
+#ifdef PORT_PORTABLE_MODE
+		isDataDirRequested = ssb64::dataDirArgument(arguments).has_value();
+		if (!launcherLogs) {
+			portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
+		}
+#endif
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "%s: %s\n", SSB64_APP_NAME, e.what());
 		if (std::find(arguments.begin(), arguments.end(), "--prepare") == arguments.end()) {
@@ -1533,6 +1548,11 @@ int main(int argc, char* argv[]) {
 			logPath = (*launcherLogs / "ssb64.log").string();
 		} else
 #endif
+#ifdef PORT_PORTABLE_MODE
+		if (portableHome) {
+			logPath = (*portableHome / "ssb64.log").string();
+		} else
+#endif
 		if (char* p = SDL_GetPrefPath(NULL, "BattleShip")) {
 			logPath = std::string(p) + "ssb64.log";
 			SDL_free(p);
@@ -1558,6 +1578,13 @@ int main(int argc, char* argv[]) {
 	}
 	PS5_BOOT_TRACE("log opened");
 	port_log("SSB64: main entered\n");
+#ifdef PORT_PORTABLE_MODE
+	if (portableHome) {
+		port_log("SSB64: portable mode, data folder %s\n", portableHome->c_str());
+	} else if (isDataDirRequested) {
+		port_log("SSB64: --data-dir ignored, SHIP_HOME is already set to %s\n", std::getenv("SHIP_HOME"));
+	}
+#endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	if (launcherLogs) {
 		port_log("SSB64: started by a launcher, data folder %s\n", std::getenv("SHIP_HOME"));

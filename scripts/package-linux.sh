@@ -19,6 +19,8 @@
 #
 # Built with NON_PORTABLE=ON so saves and config land in
 # $XDG_DATA_HOME/BattleShip/ (or ~/.local/share/BattleShip/) instead of cwd.
+# A <APP_NAME>-data/ folder next to the AppImage, or --data-dir, replaces it
+# (port/portable_mode.h).
 # BattleShip.o2r is NOT bundled — extracted on first launch via the ImGui
 # wizard from the user's ROM into the app-data dir.
 #
