@@ -149,6 +149,30 @@ body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (
 Checked on 2026-11-06 with `SHIP_HOME` pointing at an empty folder that held only `baserom.remix.z64` and `f3d.o2r`: the
 game extracted a 59 MB `BattleShip-Remix.o2r` and booted to the Remix splash (`first_run: extracted BattleShip-Remix.o2r`).
 
+## Portable mode (Linux desktop)
+
+A port-only extension (#27), off by default. It moves the data folder (save, `BattleShip.cfg.json`, `ssb64.log`, `logs/`,
+extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The player's guide is in the `README.md`.
+
+`port/portable_mode.{h,cpp}` resolves the folder once, at the start of `main` and before the log opens, and exports it as
+`SHIP_HOME`, which libultraship already reads for every data path. The first match applies:
+
+1. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included. `--data-dir` is ignored and the log says so.
+2. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A relative path starts from `$OWD` in an AppImage,
+   because AppRun changes the working directory to the read-only mount, and from the working directory elsewhere.
+3. `SSB64_PORTABLE_HOME` equal to `SHIP_HOME`: the game set both and restarted itself (updater), so the mode stays on.
+4. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
+5. The usual data folder.
+
+`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. A flag without a value or a folder that cannot be written stops
+the launch with a message, so the save never goes silently to another place. Data is never moved between folders.
+
+Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
+`HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM
+into it, a script that calls `--data-dir .`, another relative `--data-dir`, a manual `SHIP_HOME`, a restart with both
+variables set, and a control without folder or flag, which kept the previous paths. The portable runs wrote nothing to
+`HOME`. Not run on a Batocera device. Unit tests: `cmake --build <build> --target run_portable_mode_tests`.
+
 ## Switch build (BattleShip and BattleShip-Remix)
 
 The console never reads a ROM: the `.nro` is compiled with devkitA64 and the `.o2r` and its `.recipe` come from the desktop build of the same release (the game refuses to start when the `.recipe` is missing or its hash differs from the one baked into the `.nro`).

@@ -359,6 +359,9 @@ Not part of the Remix port itself; recorded here so the plan matches what ships.
 - [x] Hardware validation of the Switch zip update and of the macOS in-place update on a real install: validated by the owner (2026-11-15).
 - [x] Asset recipe: the Torch revision is pinned in `tools/torch_extract_rev.txt`, so unrelated Torch commits do not force a re-extraction; the Switch error screen tells a missing `.recipe` from a mismatch.
 - [x] Logs hold only the last run (`ssb64.log`, `logs/BattleShip-Remix.log`, PS5 `boot.txt`).
+- [x] Portable mode on Linux (#27): the data folder can sit next to the AppImage. See "Portable mode" in `build_and_roms.md`.
+- [x] C mods load in the Linux AppImage. See [appimage_code_mods](../bugs/appimage_code_mods_2026-12-24.md).
+- [ ] C mods compile in the macOS `.app`: ship `.tcc` in the bundle.
 - [x] Bug reports go through `.github/ISSUE_TEMPLATE/bug_report.yml`.
 
 ### M13. Toggle parity audit against the asm (opened 2026-11-14)
