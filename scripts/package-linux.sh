@@ -298,7 +298,7 @@ cat > "$APPDIR/AppRun" <<EOF
 HERE="\$(dirname "\$(readlink -f "\${0}")")"
 export PATH="\$HERE/usr/bin:\$PATH"
 export LD_LIBRARY_PATH="\$HERE/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-export SSB64_LAUNCH_DIR="\$PWD"
+export SSB64_LAUNCH_DIR="\$(pwd -P)"
 cd "\$HERE/usr/share/$APP_NAME" || exit 1
 exec "\$HERE/usr/bin/$APP_NAME" "\$@"
 EOF

@@ -73,7 +73,8 @@ std::optional<fs::path> resolvePortableHome(const std::vector<std::string>& args
     for (const fs::path& game : { fs::path(env.appImage), env.executable }) {
         const fs::path candidate = game.parent_path() / env.folderName;
         std::error_code ec;
-        if (candidate.is_absolute() && fs::is_directory(candidate, ec)) {
+        /* A broken link or a file counts too: applyPortableHome refuses it instead of using another save. */
+        if (candidate.is_absolute() && fs::exists(fs::symlink_status(candidate, ec))) {
             return candidate;
         }
     }
