@@ -127,12 +127,12 @@ Output lands at `.claude/worktrees/<slug>` on branch `feature/<slug>` (`--prefix
      - `decomp` → `feature/remix-port` on `lucasliet/ssb-decomp-re-remix` (upstream `JRickey/ssb-decomp-re`)
      - `libultraship` → `feature/remix-port` on `lucasliet/libultraship-remix` (upstream `JRickey/libultraship`)
      - `torch` → `feature/remix-port` on `lucasliet/Torch-remix` (upstream `JRickey/Torch`)
-  3. In the outer worktree, bump the submodule pointer: `git add <sm> && git commit -m "Bump <sm>: <summary>"`.
-  4. When the outer branch lands on main, the pointer update goes with it.
+  3. In the outer worktree, bump the submodule pointer: `git add <sm> && git commit -m "chore(<sm>): <what the bump brings>"`.
+  4. When the outer branch lands on `feature/remix-port`, the pointer update goes with it.
 
-### Merging back to main
+### Merging back to feature/remix-port
 
-The outer worktree is a normal branch (`feature/<slug>`). Merge or PR it into `main` like any other branch. Submodule pointer bumps ride along in the commits.
+The outer worktree is a normal branch (`feature/<slug>`). Merge or PR it into `feature/remix-port` (the default base of the script) like any other branch. Submodule pointer bumps ride along in the commits.
 
 ### Cleanup
 

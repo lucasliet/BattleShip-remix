@@ -6,7 +6,7 @@
 #
 # Example:
 #   scripts/new-worktree.sh fighter-hitbox-review
-#   scripts/new-worktree.sh ui-refactor --base main --build
+#   scripts/new-worktree.sh ui-refactor --base some-branch --build
 #   scripts/new-worktree.sh pause-crash --prefix fix
 #
 # What it does:
@@ -30,7 +30,8 @@
 #     torch/
 #   - Commit normally inside libultraship/ / torch/, then push to the fork
 #   - In the outer worktree: `git add libultraship && git commit` bumps the
-#     submodule pointer; push that commit up when merging back to main.
+#     submodule pointer; push that commit up when merging back to
+#     feature/remix-port.
 #
 # Parallel windows in separate worktrees never collide on source, build
 # outputs, or submodule checkouts.
@@ -39,7 +40,7 @@ set -euo pipefail
 
 # ── Parse args ──
 SLUG=""
-BASE="main"
+BASE="feature/remix-port"
 PREFIX="feature"
 DO_BUILD=0
 CONFIG="Debug"
@@ -51,7 +52,7 @@ while [[ $# -gt 0 ]]; do
         --build)   DO_BUILD=1; shift ;;
         --release) CONFIG="Release"; shift ;;
         --debug)   CONFIG="Debug"; shift ;;
-        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
         -*)        echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -n "$SLUG" ]]; then
