@@ -52,7 +52,7 @@ while [[ $# -gt 0 ]]; do
         --build)   DO_BUILD=1; shift ;;
         --release) CONFIG="Release"; shift ;;
         --debug)   CONFIG="Debug"; shift ;;
-        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,37p' "$0"; exit 0 ;;
         -*)        echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -n "$SLUG" ]]; then
