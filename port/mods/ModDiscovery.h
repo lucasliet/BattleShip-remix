@@ -31,4 +31,11 @@ std::vector<std::filesystem::path> modRoots(const std::filesystem::path& dataDir
  */
 std::vector<std::filesystem::path> findModArchives(const std::vector<std::filesystem::path>& roots);
 
+/**
+ * Finds the mods that findModArchives leaves out because an earlier root has one at the same relative path.
+ * @param roots Folders from modRoots. A missing one is skipped.
+ * @return Mod paths, always empty for a single root.
+ */
+std::vector<std::filesystem::path> findShadowedModArchives(const std::vector<std::filesystem::path>& roots);
+
 } // namespace ssb64::mods

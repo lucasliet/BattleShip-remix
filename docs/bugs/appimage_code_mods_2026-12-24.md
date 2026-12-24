@@ -15,6 +15,10 @@ folder worked. Found while adding the portable mode (#27).
 - On Linux, `port/mods/ModDiscovery.{h,cpp}` searches the data folder first and then the folder of the executable. A mod at the same
   relative path in both is taken from the data folder. When both are the same folder, as in a development build, it is
   searched once.
+- The same priority holds at runtime. **Rescan** and **Hot Reload** unmount a mod of the executable's folder when a copy at
+  the same relative path was added to the data folder (`findShadowedModArchives`), and mount it again when the copy is
+  deleted. The first version of the fix left both mounted until a restart. After a **Rescan** the code already loaded keeps
+  running until a **Hot Reload**, as before.
 - On Linux, `.tcc` is resolved in the data folder and then next to the executable. The AppImage ships it in `usr/bin/.tcc` with the
   TinyCC license, and packaging fails when it is missing.
 
@@ -26,7 +30,9 @@ to one next to the executable. The texture pack reader still indexes it.
 **Validation.** Linux, offscreen, 420 frames of a VS match with the mod of `workspace/template`. The AppImage of
 `scripts/package-linux.sh` mounted, compiled and ran it from the data folder (`[DemoMod] init OK` and its heartbeats), alone
 and next to a `.zip` pack of 3000 textures, which was still indexed. A development build with the mod next to the
-executable mounted it once. Unit tests: `cmake --build <build> --target run_mod_discovery_tests`. Windows and macOS were
+executable mounted it once. With the menu open in a match, adding a copy to the data folder and pressing **Hot Reload**
+left only the copy mounted and running, and deleting it brought the first one back; **Rescan** gave the same mounts, also
+for a `.zip` without a manifest. Unit tests: `cmake --build <build> --target run_mod_discovery_tests`. Windows and macOS were
 not run.
 
 **Open.** Windows and macOS keep searching C mods only next to the executable. The macOS `.app` does not ship `.tcc`, so C

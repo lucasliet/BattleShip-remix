@@ -54,6 +54,21 @@ void testDataModWinsOverBundle() {
     const auto roots = mods::modRoots(scratch.path / "data", scratch.path / "bundle");
     const std::vector<fs::path> expected = { scratch.path / "data/mods/Same" };
     CHECK(mods::findModArchives(roots) == expected);
+    const std::vector<fs::path> shadowed = { scratch.path / "bundle/mods/Same" };
+    CHECK(mods::findShadowedModArchives(roots) == shadowed);
+}
+
+void testModAddedLaterShadowsTheBundle() {
+    ScratchDirectory scratch;
+    addFolderMod(scratch.path / "bundle/mods/Same");
+    addFolderMod(scratch.path / "bundle/mods/Other");
+    const auto roots = mods::modRoots(scratch.path / "data", scratch.path / "bundle");
+    CHECK(mods::findShadowedModArchives(roots).empty());
+    addFolderMod(scratch.path / "data/mods/Same");
+    const std::vector<fs::path> shadowed = { scratch.path / "bundle/mods/Same" };
+    CHECK(mods::findShadowedModArchives(roots) == shadowed);
+    fs::remove_all(scratch.path / "data/mods/Same");
+    CHECK(mods::findShadowedModArchives(roots).empty());
 }
 
 void testSameRootIsSearchedOnce() {
@@ -63,6 +78,7 @@ void testSameRootIsSearchedOnce() {
     const auto roots = mods::modRoots(scratch.path / "link", scratch.path / "game");
     const std::vector<fs::path> expected = { scratch.path / "game/mods/Mod" };
     CHECK(mods::findModArchives(roots) == expected);
+    CHECK(mods::findShadowedModArchives(roots).empty());
 }
 
 void testOnlyModFilesAreFound() {
@@ -79,6 +95,7 @@ void testOnlyModFilesAreFound() {
 int main() {
     testModsOfEitherRoot();
     testDataModWinsOverBundle();
+    testModAddedLaterShadowsTheBundle();
     testSameRootIsSearchedOnce();
     testOnlyModFilesAreFound();
     if (s_failures != 0) {
