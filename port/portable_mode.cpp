@@ -27,18 +27,59 @@ std::string readVariable(const char* name) {
 }
 
 /**
- * Makes a path typed by the player absolute. AppRun changes the working directory to the AppImage contents, so there
- * the base is the directory it was called from. OWD is not used: the AppImage runtime leaves it unset without FUSE.
+ * Finds the directory the player called the game from. AppRun changes the working directory to the AppImage contents, so
+ * it passes the original one. OWD is not used: the AppImage runtime leaves it unset without FUSE.
+ * @return The directory, or an empty path when AppRun or the system could not tell it.
+ */
+fs::path readLaunchDirectory() {
+    const char* fromAppRun = std::getenv(kLaunchDirectoryVariable);
+    std::error_code ec;
+    return fromAppRun != nullptr ? fs::path(fromAppRun) : fs::current_path(ec);
+}
+
+/**
+ * Removes the "." and ".." parts of a path as the system does: ".." is the parent of the folder a link points to.
+ * @param path Absolute path.
+ * @return Absolute path without those parts or a trailing separator.
+ * @throws std::runtime_error when ".." follows a folder that does not exist.
+ */
+fs::path resolveDotParts(const fs::path& path) {
+    fs::path resolved = path.root_path();
+    for (const fs::path& part : path.relative_path()) {
+        if (part.empty() || part == ".") {
+            continue;
+        }
+        if (part != "..") {
+            resolved /= part;
+            continue;
+        }
+        std::error_code ec;
+        const fs::path target = fs::canonical(resolved, ec);
+        if (ec || !fs::is_directory(target, ec)) {
+            throw std::runtime_error("Cannot use --data-dir " + path.string() + ": the folder " + resolved.string() +
+                                     " does not exist.");
+        }
+        resolved = target.parent_path();
+    }
+    return resolved;
+}
+
+/**
+ * Makes a path typed by the player absolute.
  * @param typed Path as typed.
  * @param env Process state.
- * @return Absolute path without "." parts or a trailing separator.
+ * @return Absolute path without "." or ".." parts.
+ * @throws std::runtime_error when the folder it names cannot be determined.
  */
 fs::path absoluteFromLaunch(const std::string& typed, const PortableEnvironment& env) {
     const bool startsAtUserHome = !env.userHome.empty() && (typed == "~" || typed.rfind("~/", 0) == 0);
     const fs::path expanded = startsAtUserHome ? env.userHome + typed.substr(1) : typed;
-    const fs::path base = env.launchDirectory.empty() ? env.currentDirectory : fs::path(env.launchDirectory);
-    const fs::path absolute = (base / expanded).lexically_normal();
-    return absolute.has_filename() ? absolute : absolute.parent_path();
+    std::error_code ec;
+    if (expanded.is_relative() && !(env.launchDirectory.is_absolute() && fs::is_directory(env.launchDirectory, ec))) {
+        throw std::runtime_error("Cannot use --data-dir " + typed +
+                                 ": the folder the game was called from is unknown. Use an absolute path.");
+    }
+    return resolveDotParts(env.launchDirectory / expanded);
 }
 
 } // namespace
@@ -99,9 +140,8 @@ std::optional<fs::path> enablePortableMode(const std::vector<std::string>& args,
     env.shipHome = readVariable(kShipHomeVariable);
     env.inheritedHome = readVariable(kPortableHomeVariable);
     env.appImage = readVariable("APPIMAGE");
-    env.launchDirectory = readVariable(kLaunchDirectoryVariable);
     env.userHome = readVariable("HOME");
-    env.currentDirectory = fs::current_path(ec);
+    env.launchDirectory = readLaunchDirectory();
     env.executable = fs::read_symlink("/proc/self/exe", ec);
     env.folderName = folderName;
 
