@@ -1,0 +1,90 @@
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <string>
+#include <vector>
+
+#include "mods/ModDiscovery.h"
+
+namespace fs = std::filesystem;
+using namespace ssb64;
+
+namespace {
+
+int s_failures = 0;
+
+#define CHECK(condition)                                                                     \
+    do {                                                                                     \
+        if (!(condition)) {                                                                  \
+            std::cerr << __FILE__ << ":" << __LINE__ << " CHECK failed: " #condition "\n"; \
+            ++s_failures;                                                                    \
+        }                                                                                    \
+    } while (0)
+
+/** Temporary folder removed at the end of the test. */
+struct ScratchDirectory {
+    fs::path path;
+    ScratchDirectory() {
+        path = fs::temp_directory_path() / ("mod_discovery_" + std::to_string(std::random_device{}()));
+        fs::create_directories(path);
+    }
+    ~ScratchDirectory() { fs::remove_all(path); }
+};
+
+void addFolderMod(const fs::path& folder) {
+    fs::create_directories(folder);
+    std::ofstream(folder / "manifest.json") << "{}";
+}
+
+void testModsOfEitherRoot() {
+    ScratchDirectory scratch;
+    addFolderMod(scratch.path / "data/mods/OnlyData");
+    addFolderMod(scratch.path / "bundle/mods/items/OnlyBundle");
+    const auto roots = mods::modRoots(scratch.path / "data", scratch.path / "bundle");
+    const std::vector<fs::path> expected = { scratch.path / "data/mods/OnlyData",
+                                             scratch.path / "bundle/mods/items/OnlyBundle" };
+    CHECK(mods::findModArchives(roots) == expected);
+}
+
+void testDataModWinsOverBundle() {
+    ScratchDirectory scratch;
+    addFolderMod(scratch.path / "data/mods/Same");
+    addFolderMod(scratch.path / "bundle/mods/Same");
+    const auto roots = mods::modRoots(scratch.path / "data", scratch.path / "bundle");
+    const std::vector<fs::path> expected = { scratch.path / "data/mods/Same" };
+    CHECK(mods::findModArchives(roots) == expected);
+}
+
+void testSameRootIsSearchedOnce() {
+    ScratchDirectory scratch;
+    addFolderMod(scratch.path / "game/mods/Mod");
+    fs::create_directory_symlink(scratch.path / "game", scratch.path / "link");
+    const auto roots = mods::modRoots(scratch.path / "link", scratch.path / "game");
+    const std::vector<fs::path> expected = { scratch.path / "game/mods/Mod" };
+    CHECK(mods::findModArchives(roots) == expected);
+}
+
+void testOnlyModFilesAreFound() {
+    ScratchDirectory scratch;
+    fs::create_directories(scratch.path / "mods/textures");
+    std::ofstream(scratch.path / "mods/textures/a.png") << "x";
+    std::ofstream(scratch.path / "mods/pack.o2r") << "x";
+    const std::vector<fs::path> expected = { scratch.path / "mods/pack.o2r" };
+    CHECK(mods::findModArchives({ scratch.path / "mods", scratch.path / "missing" }) == expected);
+}
+
+} // namespace
+
+int main() {
+    testModsOfEitherRoot();
+    testDataModWinsOverBundle();
+    testSameRootIsSearchedOnce();
+    testOnlyModFilesAreFound();
+    if (s_failures != 0) {
+        std::cerr << s_failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "mod discovery tests passed\n";
+    return 0;
+}

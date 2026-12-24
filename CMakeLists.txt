@@ -1756,3 +1756,6 @@ add_subdirectory(tests/hires)
 
 # Headless unit tests of the launcher support (tests/launcher_support): cmake --build <build> --target run_launcher_support_tests
 add_subdirectory(tests/launcher_support)
+
+# Headless unit tests of the mod search (tests/mods): cmake --build <build> --target run_mod_discovery_tests
+add_subdirectory(tests/mods)

@@ -27,7 +27,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <functional>
 #include <typeinfo>
 #include <unordered_set>
 
@@ -99,6 +98,7 @@ extern "C" void ps5_install_crash_trace(void);
 #endif
 #ifndef DISABLE_SCRIPTING
 #include "mods/HookManager.h"
+#include "mods/ModDiscovery.h"
 #include "mods/SymbolResolver.h"
 #endif
 #include "renderdoc_trigger.h"
@@ -506,22 +506,8 @@ static std::string sGameRomPath;
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
 
-#ifndef BATTLESHIP_UWP
-/**
- * Picks the mods/ folder of this launch.
- * @return The launcher's folder when it chose one, else the folder next to the executable.
- */
-static std::filesystem::path DesktopModsDir() {
-#ifdef PORT_LAUNCHER_SUPPORT
-	if (const auto launcherDir = ssb64::launcherDataDirectory()) {
-		return std::filesystem::path(*launcherDir) / "mods";
-	}
-#endif
-	return std::filesystem::path(ssb64::RealAppBundlePath() + "/mods");
-}
-#endif
-
-/* Recursively walk mods/, mounting any folder that contains a
+/* Recursively walk mods/ next to the executable and, where the data folder is
+ * searched too (mods/ModDiscovery.h), in it, mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
  * with the LUS ArchiveManager. Folders without a manifest.json are
  * treated as category dirs and traversed for nested mods.
@@ -550,13 +536,14 @@ void MountModsDir() {
 	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
 	                           ? usbMods
 	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
+	const std::vector<fs::path> roots = { modsDir };
 #else
-	const fs::path modsDir = DesktopModsDir();
+	std::error_code rootEc;
+	const fs::path bundleDir = ssb64::RealAppBundlePath();
+	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
+	const std::vector<fs::path> roots =
+		ssb64::mods::modRoots(ssb64::mods::searchesDataDir() ? dataDir : bundleDir, bundleDir);
 #endif
-	std::error_code ec;
-	if (!fs::exists(modsDir, ec)) {
-		return;
-	}
 
 	/* Build a set of already-mounted archive paths so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
@@ -582,30 +569,9 @@ void MountModsDir() {
 		}
 	};
 
-	std::function<void(const fs::path&)> walk = [&](const fs::path& dir) {
-		std::error_code ec_local;
-		for (const auto& entry : fs::directory_iterator(dir, ec_local)) {
-			const fs::path p = entry.path();
-			if (entry.is_regular_file(ec_local)) {
-				const std::string ext = p.extension().string();
-				if (ext == ".o2r" || ext == ".otr" || ext == ".zip") {
-					try_mount(p);
-				}
-				continue;
-			}
-			if (!entry.is_directory(ec_local)) {
-				continue;
-			}
-			/* A folder containing manifest.json is a mod. Otherwise
-			 * treat it as a category directory and recurse. */
-			if (fs::exists(p / "manifest.json", ec_local)) {
-				try_mount(p);
-			} else {
-				walk(p);
-			}
-		}
-	};
-	walk(modsDir);
+	for (const fs::path& archive : ssb64::mods::findModArchives(roots)) {
+		try_mount(archive);
+	}
 }
 
 /* Unmount mod archives whose on-disk source no longer exists. MountModsDir
@@ -1203,14 +1169,11 @@ static int PortInitImpl(int argc, char* argv[]) {
 			{ "NON_EQUIVALENT", "1" },
 			{ "AVOID_UB", "1" },
 		};
-		std::string tccDir = Ship::Context::GetPathRelativeToAppDirectory(".tcc");
-#ifdef PORT_LAUNCHER_SUPPORT
-		if (ssb64::launcherDataDirectory()) {
-			/* The launcher's folder holds the player's files; .tcc/ ships next to the executable. */
-			const std::string locatedTcc = ssb64::LocateExistingFile(".tcc");
-			if (!locatedTcc.empty()) tccDir = locatedTcc;
-		}
-#endif
+		/* The packages ship .tcc/ next to the executable; a copy in the data folder wins. */
+		const std::string locatedTcc =
+			ssb64::mods::searchesDataDir() ? ssb64::LocateExistingFile(".tcc") : std::string();
+		const std::string tccDir =
+			locatedTcc.empty() ? Ship::Context::GetPathRelativeToAppDirectory(".tcc") : locatedTcc;
 		std::vector<std::string> includePaths = {
 			tccDir + "/include",
 			tccDir + "/include/tcc",

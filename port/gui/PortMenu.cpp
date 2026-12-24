@@ -33,6 +33,7 @@
 #ifndef DISABLE_SCRIPTING
 #include <ship/scripting/ScriptLoader.h>
 #include "../mods/HookManager.h"
+#include "../mods/ModDiscovery.h"
 #include "../mods/ModRegistry.h"
 
 namespace ssb64 { void MountModsDir(); void UnmountMissingMods(); }
@@ -2031,7 +2032,7 @@ void PortMenu::AddMenuMods() {
             if (s_modList.empty()) {
                 ImGui::TextWrapped("No mods found. Drop a mod folder or .o2r into the %s, then "
                                    "press Rescan (or restart).",
-                                   ssb64::launcherDataDirectory()
+                                   ssb64::mods::searchesDataDir()
                                        ? "folder that Open Mods Folder shows"
                                        : "mods/ folder next to the executable");
                 return;
