@@ -22,9 +22,8 @@ struct PortableEnvironment {
     std::string shipHome;         /* SHIP_HOME */
     std::string inheritedHome;    /* SSB64_PORTABLE_HOME, left by the portable game that started this process */
     std::string appImage;         /* APPIMAGE, the .AppImage file */
-    std::string launchDirectory;  /* SSB64_LAUNCH_DIR, where AppRun was called from. Empty outside an AppImage */
     std::string userHome;         /* HOME, for a leading ~/ the shell did not expand */
-    std::filesystem::path currentDirectory;
+    std::filesystem::path launchDirectory; /* where the player called the game from. Empty when unknown */
     std::filesystem::path executable;
     std::string folderName; /* folder that turns the mode on when it sits next to the game */
 };
@@ -44,6 +43,7 @@ std::optional<std::string> dataDirArgument(const std::vector<std::string>& args)
  * @param env Process state.
  * @return Absolute path of the folder, or nothing when the usual data folder applies.
  * @throws std::invalid_argument when --data-dir has no value.
+ * @throws std::runtime_error when the folder --data-dir names cannot be determined.
  */
 std::optional<std::filesystem::path> resolvePortableHome(const std::vector<std::string>& args,
                                                          const PortableEnvironment& env);

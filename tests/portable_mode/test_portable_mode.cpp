@@ -41,10 +41,10 @@ struct ScratchDirectory {
 PortableEnvironment appImageEnvironment(const fs::path& root) {
     fs::create_directories(root / "usb");
     fs::create_directories(root / "mount/usr/bin");
+    fs::create_directories(root / "home");
     PortableEnvironment env;
     env.appImage = (root / "usb/Game.AppImage").string();
-    env.launchDirectory = (root / "home").string();
-    env.currentDirectory = root / "mount";
+    env.launchDirectory = root / "home";
     env.executable = root / "mount/usr/bin/Game";
     env.folderName = kFolder;
     return env;
@@ -83,7 +83,6 @@ void testFolderNextToBinary() {
     ScratchDirectory scratch;
     PortableEnvironment env = appImageEnvironment(scratch.path);
     env.appImage.clear();
-    env.launchDirectory.clear();
     fs::create_directories(scratch.path / "mount/usr/bin" / kFolder);
     CHECK(resolvePortableHome({}, env) == scratch.path / "mount/usr/bin" / kFolder);
 }
@@ -117,11 +116,60 @@ void testFlagWinsOverFolder() {
 
 void testRelativeFlagIsAbsolute() {
     ScratchDirectory scratch;
-    PortableEnvironment env = appImageEnvironment(scratch.path);
+    const PortableEnvironment env = appImageEnvironment(scratch.path);
     CHECK(resolvePortableHome({ "--data-dir", "." }, env) == scratch.path / "home");
     CHECK(resolvePortableHome({ "--data-dir", "../save" }, env) == scratch.path / "save");
-    env.launchDirectory.clear();
-    CHECK(resolvePortableHome({ "--data-dir", "save" }, env) == scratch.path / "mount/save");
+    CHECK(resolvePortableHome({ "--data-dir", "./new//save/" }, env) == scratch.path / "home/new/save");
+}
+
+void testParentOfLinkIsTheOneOfItsTarget() {
+    ScratchDirectory scratch;
+    const PortableEnvironment env = appImageEnvironment(scratch.path);
+    fs::create_directories(scratch.path / "drive/game");
+    fs::create_directory_symlink(scratch.path / "drive/game", scratch.path / "home/link");
+    CHECK(resolvePortableHome({ "--data-dir", "link/../save" }, env) == scratch.path / "drive/save");
+    const std::string absolute = (scratch.path / "home/link/../save").string();
+    CHECK(resolvePortableHome({ "--data-dir", absolute }, env) == scratch.path / "drive/save");
+}
+
+void testParentOfMissingFolderIsRejected() {
+    ScratchDirectory scratch;
+    const PortableEnvironment env = appImageEnvironment(scratch.path);
+    fs::create_directory_symlink(scratch.path / "unplugged", scratch.path / "home/link");
+    CHECK(throws<std::runtime_error>([&] { resolvePortableHome({ "--data-dir", "link/../save" }, env); }));
+    CHECK(throws<std::runtime_error>([&] { resolvePortableHome({ "--data-dir", "missing/../save" }, env); }));
+}
+
+void testRelativeFlagNeedsTheLaunchDirectory() {
+    ScratchDirectory scratch;
+    PortableEnvironment env = appImageEnvironment(scratch.path);
+    for (const fs::path& unknown : { fs::path(), fs::path("."), scratch.path / "deleted" }) {
+        env.launchDirectory = unknown;
+        CHECK(throws<std::runtime_error>([&] { resolvePortableHome({ "--data-dir", "save" }, env); }));
+        CHECK(resolvePortableHome({ "--data-dir", "/other" }, env) == fs::path("/other"));
+        CHECK(!resolvePortableHome({}, env));
+    }
+}
+
+void testLaunchDirectoryComesFromAppRun() {
+    ScratchDirectory scratch;
+    setenv("SSB64_LAUNCH_DIR", scratch.path.c_str(), 1);
+    CHECK(enablePortableMode({ "--data-dir", "save" }, kFolder) == scratch.path / "save");
+    CHECK(std::getenv("SSB64_LAUNCH_DIR") == nullptr);
+
+    /* AppRun leaves it empty when the shell cannot tell the directory. */
+    setenv("SSB64_LAUNCH_DIR", "", 1);
+    CHECK(throws<std::runtime_error>([] { enablePortableMode({ "--data-dir", "save" }, kFolder); }));
+    unsetenv("SSB64_LAUNCH_DIR");
+    unsetenv("SHIP_HOME");
+    unsetenv("SSB64_PORTABLE_HOME");
+
+    const fs::path previous = fs::current_path();
+    fs::current_path(scratch.path);
+    CHECK(enablePortableMode({ "--data-dir", "other" }, kFolder) == scratch.path / "other");
+    fs::current_path(previous);
+    unsetenv("SHIP_HOME");
+    unsetenv("SSB64_PORTABLE_HOME");
 }
 
 void testUserHomeIsExpanded() {
@@ -195,6 +243,10 @@ int main() {
     testPlayerShipHomeWins();
     testFlagWinsOverFolder();
     testRelativeFlagIsAbsolute();
+    testParentOfLinkIsTheOneOfItsTarget();
+    testParentOfMissingFolderIsRejected();
+    testRelativeFlagNeedsTheLaunchDirectory();
+    testLaunchDirectoryComesFromAppRun();
     testUserHomeIsExpanded();
     testFlagWithoutValueIsRejected();
     testHomeOfAnotherPortableGameIsIgnored();

@@ -193,7 +193,10 @@ extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The 
 1. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included. `--data-dir` is ignored and the log says so.
 2. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A leading `~/` is the user's home. A relative
    path starts from the directory the game was called from. AppRun changes the working directory, so it passes the
-   original one in `SSB64_LAUNCH_DIR`; the AppImage runtime sets `$OWD` only when it mounts with FUSE.
+   original one in `SSB64_LAUNCH_DIR`; the AppImage runtime sets `$OWD` only when it mounts with FUSE. When that
+   directory is unknown (it was deleted, for example), a relative path stops the launch and an absolute one still works.
+   `..` after a link is the parent of the folder the link points to, as in the shell's `mkdir`; after a missing folder it
+   stops the launch.
 3. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
    A link to a missing folder counts as present, so an unplugged drive stops the launch.
 4. The usual data folder.
@@ -211,9 +214,11 @@ or write timing; see [deviations](deviations.md) 5.12.
 Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
 `HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM
 into it, a script that calls `--data-dir .`, another relative `--data-dir`, `--data-dir=~/x`, the folder and `--data-dir .`
-without FUSE (`--appimage-extract-and-run`), a call from a linked directory, a link to a missing folder, a manual
-`SHIP_HOME`, a restart as the updater does it, a second copy opened by a portable game, and a control without folder or
-flag, which kept the previous paths. The portable runs wrote nothing to the usual data folder. Not run on a Batocera device. Unit tests: `cmake --build <build> --target run_portable_mode_tests`.
+without FUSE (`--appimage-extract-and-run`), a call from a linked directory, a link to a missing folder, `link/../save`,
+a relative path from a deleted directory, a manual `SHIP_HOME`, a restart as the updater does it, a second copy opened
+by a portable game, and a control without folder or flag, which kept the previous paths. The portable runs wrote nothing
+to the usual data folder. Not run on a Batocera device. Unit tests: `cmake --build <build> --target
+run_portable_mode_tests`.
 
 ## Switch build (BattleShip and BattleShip-Remix)
 
