@@ -1753,3 +1753,6 @@ add_subdirectory(tests/port_log)
 
 # Headless unit tests of the texture pack decode queue (tests/hires): cmake --build <build> --target run_hires_tests
 add_subdirectory(tests/hires)
+
+# Headless unit tests of the mod search (tests/mods): cmake --build <build> --target run_mod_discovery_tests
+add_subdirectory(tests/mods)

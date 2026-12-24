@@ -27,7 +27,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <functional>
 #include <typeinfo>
 #include <unordered_set>
 
@@ -95,6 +94,7 @@ extern "C" void ps5_install_crash_trace(void);
 #endif
 #ifndef DISABLE_SCRIPTING
 #include "mods/HookManager.h"
+#include "mods/ModDiscovery.h"
 #include "mods/SymbolResolver.h"
 #endif
 #include "renderdoc_trigger.h"
@@ -498,7 +498,8 @@ static std::shared_ptr<Ship::Context> sContext;
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
 
-/* Recursively walk mods/, mounting any folder that contains a
+/* Recursively walk mods/ in the data folder and next to the executable
+ * (mods/ModDiscovery.h), mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
  * with the LUS ArchiveManager. Folders without a manifest.json are
  * treated as category dirs and traversed for nested mods.
@@ -527,13 +528,12 @@ void MountModsDir() {
 	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
 	                           ? usbMods
 	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
+	const std::vector<fs::path> roots = { modsDir };
 #else
-	const fs::path modsDir(ssb64::RealAppBundlePath() + "/mods");
+	std::error_code rootEc;
+	const std::vector<fs::path> roots = ssb64::mods::modRoots(
+		fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc), ssb64::RealAppBundlePath());
 #endif
-	std::error_code ec;
-	if (!fs::exists(modsDir, ec)) {
-		return;
-	}
 
 	/* Build a set of already-mounted archive paths so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
@@ -559,30 +559,9 @@ void MountModsDir() {
 		}
 	};
 
-	std::function<void(const fs::path&)> walk = [&](const fs::path& dir) {
-		std::error_code ec_local;
-		for (const auto& entry : fs::directory_iterator(dir, ec_local)) {
-			const fs::path p = entry.path();
-			if (entry.is_regular_file(ec_local)) {
-				const std::string ext = p.extension().string();
-				if (ext == ".o2r" || ext == ".otr" || ext == ".zip") {
-					try_mount(p);
-				}
-				continue;
-			}
-			if (!entry.is_directory(ec_local)) {
-				continue;
-			}
-			/* A folder containing manifest.json is a mod. Otherwise
-			 * treat it as a category directory and recurse. */
-			if (fs::exists(p / "manifest.json", ec_local)) {
-				try_mount(p);
-			} else {
-				walk(p);
-			}
-		}
-	};
-	walk(modsDir);
+	for (const fs::path& archive : ssb64::mods::findModArchives(roots)) {
+		try_mount(archive);
+	}
 }
 
 /* Unmount mod archives whose on-disk source no longer exists. MountModsDir
@@ -1180,15 +1159,19 @@ static int PortInitImpl(int argc, char* argv[]) {
 			{ "NON_EQUIVALENT", "1" },
 			{ "AVOID_UB", "1" },
 		};
+		/* The packages ship .tcc/ next to the executable; a copy in the data folder wins. */
+		const std::string locatedTcc = ssb64::LocateExistingFile(".tcc");
+		const std::string tccDir =
+			locatedTcc.empty() ? Ship::Context::GetPathRelativeToAppDirectory(".tcc") : locatedTcc;
 		std::vector<std::string> includePaths = {
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/tcc"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/winapi"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/sys"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/sec_api"),
+			tccDir + "/include",
+			tccDir + "/include/tcc",
+			tccDir + "/include/winapi",
+			tccDir + "/include/sys",
+			tccDir + "/include/sec_api",
 		};
 		std::vector<std::string> libraryPaths = {
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/lib"),
+			tccDir + "/lib",
 		};
 #ifdef _WIN32
 		std::vector<std::string> libraries = { "BattleShip.def", "tcc1" };

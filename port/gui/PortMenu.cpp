@@ -2028,8 +2028,8 @@ void PortMenu::AddMenuMods() {
             ImGui::Separator();
 
             if (s_modList.empty()) {
-                ImGui::TextWrapped("No mods found. Drop a mod folder or .o2r into the mods/ "
-                                   "folder next to the executable, then press Rescan (or "
+                ImGui::TextWrapped("No mods found. Drop a mod folder or .o2r into the folder "
+                                   "that Open Mods Folder shows, then press Rescan (or "
                                    "restart).");
                 return;
             }

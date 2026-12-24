@@ -14,8 +14,11 @@ packaging to `.o2r`, hot reload), the canonical how-to is
 
 > **Scope:** the mod loader is **desktop-only** (Windows / Linux / macOS). It is
 > compiled out on Android and any build configured with `-DDISABLE_SCRIPTING`.
-> Mods are loaded from `<install>/mods/`, either as unpacked folders (handy for
-> development) or `.o2r` archives (for distribution).
+> Mods are loaded from `mods/` in the app data folder (the one **Open Mods Folder**
+> shows) and from `<install>/mods/`, next to the executable, either as unpacked
+> folders (handy for development) or `.o2r` archives (for distribution). When the
+> same path exists in both, the data folder wins. The macOS package does not ship
+> the TinyCC runtime yet, so mods do not compile there.
 
 ---
 
@@ -238,5 +241,5 @@ MOD_EXIT() {
 | Author API (`MOD_INIT`, `mod_install_hook`, `mod_log`, `CALL_FUNC`) | `workspace/template/include/mod.h` |
 | Event macros (`DEFINE_EVENT`, `REGISTER_LISTENER`, `IEvent`, priorities) | libultraship `ship/events/EventTypes.h`, `bridge/eventsbridge.h` |
 | Event catalog | `port/hooks/list/EngineEvent.h`, `port/hooks/list/FighterEvent.h` |
-| Runtime loader / mod mount | `port/port.cpp` (`MountModsDir`), `port/mods/` |
+| Runtime loader / mod mount | `port/port.cpp` (`MountModsDir`), `port/mods/` (search: `ModDiscovery.cpp`) |
 | Packaging helper | `cmake/ModO2R.cmake`, `tools/merge_mod.py` |
