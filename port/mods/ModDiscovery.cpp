@@ -40,6 +40,31 @@ void collectModArchives(const fs::path& dir, std::vector<fs::path>& found) {
     }
 }
 
+/** Mods of every root, split by whether they are the first one at their relative path. */
+struct ModsByPriority {
+    std::vector<fs::path> winners;
+    std::vector<fs::path> shadowed;
+};
+
+/**
+ * Searches the roots in order.
+ * @param roots Folders from modRoots.
+ * @return Every mod found.
+ */
+ModsByPriority searchRoots(const std::vector<fs::path>& roots) {
+    ModsByPriority mods;
+    std::unordered_set<std::string> seen;
+    for (const fs::path& root : roots) {
+        std::vector<fs::path> found;
+        collectModArchives(root, found);
+        for (const fs::path& path : found) {
+            const bool isFirst = seen.insert(path.lexically_relative(root).generic_string()).second;
+            (isFirst ? mods.winners : mods.shadowed).push_back(path);
+        }
+    }
+    return mods;
+}
+
 } // namespace
 
 std::vector<fs::path> modRoots(const fs::path& dataDir, const fs::path& bundleDir) {
@@ -51,18 +76,11 @@ std::vector<fs::path> modRoots(const fs::path& dataDir, const fs::path& bundleDi
 }
 
 std::vector<fs::path> findModArchives(const std::vector<fs::path>& roots) {
-    std::vector<fs::path> archives;
-    std::unordered_set<std::string> seen;
-    for (const fs::path& root : roots) {
-        std::vector<fs::path> found;
-        collectModArchives(root, found);
-        for (const fs::path& path : found) {
-            if (seen.insert(path.lexically_relative(root).generic_string()).second) {
-                archives.push_back(path);
-            }
-        }
-    }
-    return archives;
+    return searchRoots(roots).winners;
+}
+
+std::vector<fs::path> findShadowedModArchives(const std::vector<fs::path>& roots) {
+    return searchRoots(roots).shadowed;
 }
 
 } // namespace ssb64::mods

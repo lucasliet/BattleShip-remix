@@ -511,6 +511,27 @@ static std::string sGameRomPath;
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
 
+/**
+ * Lists the mods/ folders of this platform.
+ * @return Folders to search, the first one winning.
+ */
+static std::vector<std::filesystem::path> ModSearchRoots() {
+	namespace fs = std::filesystem;
+#ifdef BATTLESHIP_UWP
+	const fs::path usbMods(ssb64::ExternalDataPath("mods"));
+	std::error_code rootEc;
+	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
+	                           ? usbMods
+	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
+	return { modsDir };
+#else
+	std::error_code rootEc;
+	const fs::path bundleDir = ssb64::RealAppBundlePath();
+	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
+	return ssb64::mods::modRoots(ssb64::mods::searchesDataDir() ? dataDir : bundleDir, bundleDir);
+#endif
+}
+
 /* Recursively walk mods/ next to the executable and, where the data folder is
  * searched too (mods/ModDiscovery.h), in it, mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
@@ -535,20 +556,7 @@ void MountModsDir() {
 	auto am = rm->GetArchiveManager();
 	if (!am) return;
 
-#ifdef BATTLESHIP_UWP
-	const fs::path usbMods(ssb64::ExternalDataPath("mods"));
-	std::error_code rootEc;
-	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
-	                           ? usbMods
-	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
-	const std::vector<fs::path> roots = { modsDir };
-#else
-	std::error_code rootEc;
-	const fs::path bundleDir = ssb64::RealAppBundlePath();
-	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
-	const std::vector<fs::path> roots =
-		ssb64::mods::modRoots(ssb64::mods::searchesDataDir() ? dataDir : bundleDir, bundleDir);
-#endif
+	const std::vector<fs::path> roots = ModSearchRoots();
 
 	/* Build a set of already-mounted archive paths so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
@@ -579,13 +587,15 @@ void MountModsDir() {
 	}
 }
 
-/* Unmount mod archives whose on-disk source no longer exists. MountModsDir
+/* Unmount mod archives whose on-disk source no longer exists, and those that
+ * lost their place to a copy added to the data folder at runtime: startup
+ * mounts only that copy, so a rescan must not keep both. MountModsDir
  * only ever ADDS archives, so a mod folder/.o2r deleted at runtime stays
  * mounted in the ArchiveManager for the rest of the session — Hot Reload would
  * recompile it from the still-mounted VFS and Rescan would still list it.
  * Removing the stale archive here lets both reflect deletions. Only archives
- * carrying a manifest.json are considered, so the base game + shader archives
- * are never touched. Call with mod scripts already unloaded (the loaded image
+ * carrying a manifest.json or listed under mods/ are considered, so the base
+ * game + shader archives are never touched. Call with mod scripts already unloaded (the loaded image
  * is independent of the archive, but unloading first keeps state consistent). */
 void UnmountMissingMods() {
 	namespace fs = std::filesystem;
@@ -596,10 +606,19 @@ void UnmountMissingMods() {
 	auto archives = am->GetArchives();
 	if (!archives) return;
 
+	std::unordered_set<std::string> shadowed;
+	for (const fs::path& path : ssb64::mods::findShadowedModArchives(ModSearchRoots())) {
+		shadowed.insert(path.generic_string());
+	}
+
 	/* Collect first, then remove — don't mutate the manager's list mid-walk. */
 	std::vector<std::string> stale;
 	for (const auto& a : *archives) {
 		if (!a) continue;
+		if (shadowed.contains(a->GetPath())) {
+			stale.push_back(a->GetPath());
+			continue;
+		}
 		if (!a->HasFile("manifest.json")) continue; /* not a mod */
 		const std::string path = a->GetPath();
 		std::error_code ec;
@@ -609,7 +628,7 @@ void UnmountMissingMods() {
 	}
 	for (const auto& path : stale) {
 		am->RemoveArchive(path);
-		port_log("SSB64: unmounted deleted mod archive -> %s\n", path.c_str());
+		port_log("SSB64: unmounted deleted or replaced mod archive -> %s\n", path.c_str());
 	}
 }
 
