@@ -191,14 +191,21 @@ extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The 
 `SHIP_HOME`, which libultraship already reads for every data path. The first match applies:
 
 1. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included. `--data-dir` is ignored and the log says so.
-2. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A relative path starts from `$OWD` in an AppImage,
-   because AppRun changes the working directory to the read-only mount, and from the working directory elsewhere.
-3. `SSB64_PORTABLE_HOME` equal to `SHIP_HOME`: the game set both and restarted itself (updater), so the mode stays on.
-4. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
-5. The usual data folder.
+2. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A leading `~/` is the user's home. A relative
+   path starts from the directory the game was called from. AppRun changes the working directory, so it passes the
+   original one in `SSB64_LAUNCH_DIR`; the AppImage runtime sets `$OWD` only when it mounts with FUSE.
+3. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
+4. The usual data folder.
+
+While the mode is on, `SSB64_PORTABLE_HOME` repeats `SHIP_HOME`. A process that starts with both equal was opened by a
+portable game (through its file manager, for example), so it drops them and resolves its own folder. The updater restarts
+the game with `--data-dir`, so the mode stays on.
 
 `SSB64_LOG_PATH` still overrides the path of `ssb64.log`. A flag without a value or a folder that cannot be written stops
 the launch with a message, so the save never goes silently to another place. Data is never moved between folders.
+
+Source parity: the original saves to the cartridge's SRAM and has no data folder. The mode changes no game rule, save content
+or write timing; see [deviations](deviations.md) 5.12.
 
 Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
 `HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM

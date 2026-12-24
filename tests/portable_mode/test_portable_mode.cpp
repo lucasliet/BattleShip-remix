@@ -110,8 +110,17 @@ void testRelativeFlagIsAbsolute() {
     PortableEnvironment env = appImageEnvironment(scratch.path);
     CHECK(resolvePortableHome({ "--data-dir", "." }, env) == scratch.path / "home");
     CHECK(resolvePortableHome({ "--data-dir", "../save" }, env) == scratch.path / "save");
-    env.appImage.clear();
+    env.launchDirectory.clear();
     CHECK(resolvePortableHome({ "--data-dir", "save" }, env) == scratch.path / "mount/save");
+}
+
+void testUserHomeIsExpanded() {
+    ScratchDirectory scratch;
+    PortableEnvironment env = appImageEnvironment(scratch.path);
+    env.userHome = "/users/player";
+    CHECK(resolvePortableHome({ "--data-dir=~/save" }, env) == fs::path("/users/player/save"));
+    CHECK(resolvePortableHome({ "--data-dir=~" }, env) == fs::path("/users/player"));
+    CHECK(resolvePortableHome({ "--data-dir=~save" }, env) == scratch.path / "home/~save");
 }
 
 void testFlagWithoutValueIsRejected() {
@@ -120,15 +129,32 @@ void testFlagWithoutValueIsRejected() {
     CHECK(throws<std::invalid_argument>([] { resolvePortableHome({ "--data-dir", "--other" }, {}); }));
 }
 
-void testRestartKeepsPortableHome() {
+void testHomeOfAnotherPortableGameIsIgnored() {
     ScratchDirectory scratch;
     PortableEnvironment env = appImageEnvironment(scratch.path);
-    env.shipHome = "/portable";
-    env.inheritedHome = "/portable";
-    CHECK(resolvePortableHome({}, env) == fs::path("/portable"));
-    CHECK(resolvePortableHome({ "--data-dir", "/other" }, env) == fs::path("/other"));
+    env.shipHome = "/other-copy";
+    env.inheritedHome = "/other-copy";
+    CHECK(!resolvePortableHome({}, env));
+    CHECK(resolvePortableHome({ "--data-dir", "/restarted" }, env) == fs::path("/restarted"));
+    fs::create_directories(scratch.path / "usb" / kFolder);
+    CHECK(resolvePortableHome({}, env) == scratch.path / "usb" / kFolder);
     env.shipHome = "/custom";
     CHECK(!resolvePortableHome({}, env));
+}
+
+void testInheritedVariablesAreCleared() {
+    setenv("SHIP_HOME", "/other-copy", 1);
+    setenv("SSB64_PORTABLE_HOME", "/other-copy", 1);
+    CHECK(!enablePortableMode({}, "missing-folder"));
+    CHECK(std::getenv("SHIP_HOME") == nullptr);
+    CHECK(std::getenv("SSB64_PORTABLE_HOME") == nullptr);
+
+    setenv("SHIP_HOME", "/custom", 1);
+    setenv("SSB64_PORTABLE_HOME", "/other-copy", 1);
+    CHECK(!enablePortableMode({}, "missing-folder"));
+    CHECK(std::getenv("SHIP_HOME") == std::string("/custom"));
+    CHECK(std::getenv("SSB64_PORTABLE_HOME") == nullptr);
+    unsetenv("SHIP_HOME");
 }
 
 void testApplyCreatesFolderAndSetsShipHome() {
@@ -158,8 +184,10 @@ int main() {
     testPlayerShipHomeWins();
     testFlagWinsOverFolder();
     testRelativeFlagIsAbsolute();
+    testUserHomeIsExpanded();
     testFlagWithoutValueIsRejected();
-    testRestartKeepsPortableHome();
+    testHomeOfAnotherPortableGameIsIgnored();
+    testInheritedVariablesAreCleared();
     testApplyCreatesFolderAndSetsShipHome();
     testApplyRejectsUnusableFolder();
     if (s_failures != 0) {

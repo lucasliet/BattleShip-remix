@@ -363,7 +363,7 @@ Not part of the Remix port itself; recorded here so the plan matches what ships.
   "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
 - [x] Portable mode on Linux (#27): the data folder can sit next to the AppImage. See "Portable mode" in `build_and_roms.md`.
 - [x] C mods load in the Linux AppImage. See [appimage_code_mods](../bugs/appimage_code_mods_2026-12-24.md).
-- [ ] C mods compile in the macOS `.app`: ship `.tcc` in the bundle.
+- [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
 - [x] Bug reports go through `.github/ISSUE_TEMPLATE/bug_report.yml`.
 
 ### M13. Toggle parity audit against the asm (opened 2026-11-14)
