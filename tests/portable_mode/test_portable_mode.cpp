@@ -88,6 +88,16 @@ void testFolderNextToBinary() {
     CHECK(resolvePortableHome({}, env) == scratch.path / "mount/usr/bin" / kFolder);
 }
 
+void testUnusableFolderIsNotSkipped() {
+    ScratchDirectory scratch;
+    const PortableEnvironment env = appImageEnvironment(scratch.path);
+    const fs::path folder = scratch.path / "usb" / kFolder;
+    fs::create_directory_symlink(scratch.path / "unplugged", folder);
+    CHECK(resolvePortableHome({}, env) == folder);
+    CHECK(throws<std::runtime_error>([&] { applyPortableHome(folder); }));
+    CHECK(!fs::exists(scratch.path / "unplugged"));
+}
+
 void testPlayerShipHomeWins() {
     ScratchDirectory scratch;
     PortableEnvironment env = appImageEnvironment(scratch.path);
@@ -181,6 +191,7 @@ int main() {
     testModsFolderAloneKeepsDefault();
     testFolderNextToAppImage();
     testFolderNextToBinary();
+    testUnusableFolderIsNotSkipped();
     testPlayerShipHomeWins();
     testFlagWinsOverFolder();
     testRelativeFlagIsAbsolute();
