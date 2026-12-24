@@ -2,14 +2,16 @@
 # new-worktree.sh — spin up an isolated git worktree for a parallel Claude session.
 #
 # Usage:
-#   scripts/new-worktree.sh <slug> [--base <branch>] [--build] [--release]
+#   scripts/new-worktree.sh <slug> [--prefix <type>] [--base <branch>] [--build] [--release]
 #
 # Example:
 #   scripts/new-worktree.sh fighter-hitbox-review
 #   scripts/new-worktree.sh ui-refactor --base main --build
+#   scripts/new-worktree.sh pause-crash --prefix fix
 #
 # What it does:
-#   1. Creates a worktree at .claude/worktrees/<slug> on new branch agent/<slug>
+#   1. Creates a worktree at .claude/worktrees/<slug> on new branch
+#      <prefix>/<slug> (feature/<slug> by default)
 #   2. Symlinks every baserom.{us,jp}.{z64,n64,v64} that exists in the main
 #      tree (gitignored, too big to duplicate). The compiled binary picks
 #      its region's baserom at first-run; symlinking both means the same
@@ -38,16 +40,18 @@ set -euo pipefail
 # ── Parse args ──
 SLUG=""
 BASE="main"
+PREFIX="feature"
 DO_BUILD=0
 CONFIG="Debug"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --base)    BASE="$2"; shift 2 ;;
+        --prefix)  PREFIX="$2"; shift 2 ;;
         --build)   DO_BUILD=1; shift ;;
         --release) CONFIG="Release"; shift ;;
         --debug)   CONFIG="Debug"; shift ;;
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
         -*)        echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -n "$SLUG" ]]; then
@@ -58,14 +62,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$SLUG" ]]; then
-    echo "usage: $(basename "$0") <slug> [--base <branch>] [--build] [--release]" >&2
+    echo "usage: $(basename "$0") <slug> [--prefix <type>] [--base <branch>] [--build] [--release]" >&2
     exit 1
 fi
 
 # ── Paths ──
 ROOT="$(git rev-parse --show-toplevel)"
 WT_DIR="$ROOT/.claude/worktrees/$SLUG"
-BRANCH="agent/$SLUG"
+BRANCH="$PREFIX/$SLUG"
 
 step()  { printf '\n\033[36m=== %s ===\033[0m\n' "$1"; }
 fail()  { printf '\033[31mERROR: %s\033[0m\n' "$1" >&2; exit 1; }

@@ -107,9 +107,10 @@ Multiple Claude windows working in the same checkout will clobber each other's s
 ./scripts/new-worktree.sh <slug>           # configure only (fast)
 ./scripts/new-worktree.sh <slug> --build   # configure + full Debug compile
 ./scripts/new-worktree.sh <slug> --base some-branch --release
+./scripts/new-worktree.sh <slug> --prefix fix   # branch fix/<slug>
 ```
 
-Output lands at `.claude/worktrees/<slug>` on branch `agent/<slug>`. The script:
+Output lands at `.claude/worktrees/<slug>` on branch `feature/<slug>` (`--prefix` changes the prefix). The script:
 1. Creates the worktree and branch.
 2. Symlinks `baserom.us.z64` (gitignored, too large to duplicate).
 3. **Independently clones `libultraship`, `torch`, and `decomp`** from the main tree's local submodule checkouts (picks up pinned SHAs that may not be pushed to the forks yet), then resets each submodule's `origin` to whatever URL the main tree's submodule uses — usually SSH so pushes work.
@@ -131,13 +132,13 @@ Output lands at `.claude/worktrees/<slug>` on branch `agent/<slug>`. The script:
 
 ### Merging back to main
 
-The outer worktree is a normal branch (`agent/<slug>`). Merge or PR it into `main` like any other branch. Submodule pointer bumps ride along in the commits.
+The outer worktree is a normal branch (`feature/<slug>`). Merge or PR it into `main` like any other branch. Submodule pointer bumps ride along in the commits.
 
 ### Cleanup
 
 ```bash
 git worktree remove .claude/worktrees/<slug>
-git branch -D agent/<slug>
+git branch -D feature/<slug>
 ```
 
 Stale worktrees under `.claude/worktrees/` from past sessions are fine to remove — check `git worktree list` and prune anything you don't recognize.
