@@ -488,6 +488,14 @@ Per item:
 - Widescreen: the background plane is widened by `1 / port_widescreen_clip_x_scale()` so it covers the wide frame
   (`gmremixspecialzoomwallpaper.c`); the asm only has the 4:3 scale.
 
+### 5.11 Data folder and C mods (port-only)
+
+The original has no counterpart: Remix writes its blocks to the cartridge's SRAM (`SRAM.asm` `save_`, `load_`) and has no
+data folder, settings file or runtime mods. The port keeps the SRAM image in `ssb64_save.bin`. The Linux portable mode only
+changes the folder that file and the other host files live in, never their content or when the game writes them. Contract:
+"Portable mode" in [build_and_roms](build_and_roms.md). C mods can change the game by design and none ships with it; their
+search in the AppImage is described in [appimage_code_mods](../bugs/appimage_code_mods_2026-12-24.md).
+
 ## 6. Tests
 
 - Headless unit tests of the pure rules (Blue Shell first-place rules, Stopwatch background, Sonic classic, Smashketball and others):

@@ -14,12 +14,16 @@
 
 namespace ssb64 {
 
+/** Set to the folder only while the portable mode is on, so SHIP_HOME can be told from one set by the player. */
+inline constexpr const char* kPortableHomeVariable = "SSB64_PORTABLE_HOME";
+
 /** Process state the portable folder is resolved from. An unset variable is an empty string. */
 struct PortableEnvironment {
     std::string shipHome;         /* SHIP_HOME */
-    std::string inheritedHome;    /* SSB64_PORTABLE_HOME, left by a portable run that restarted itself */
+    std::string inheritedHome;    /* SSB64_PORTABLE_HOME, left by the portable game that started this process */
     std::string appImage;         /* APPIMAGE, the .AppImage file */
-    std::string launchDirectory;  /* OWD, the directory the AppImage was called from */
+    std::string launchDirectory;  /* SSB64_LAUNCH_DIR, where AppRun was called from. Empty outside an AppImage */
+    std::string userHome;         /* HOME, for a leading ~/ the shell did not expand */
     std::filesystem::path currentDirectory;
     std::filesystem::path executable;
     std::string folderName; /* folder that turns the mode on when it sits next to the game */
@@ -35,7 +39,7 @@ std::optional<std::string> dataDirArgument(const std::vector<std::string>& args)
 
 /**
  * Chooses the portable folder, without changing anything. A SHIP_HOME set by the player wins over --data-dir, which
- * wins over the folder of a restarted run, which wins over the folder next to the game.
+ * wins over the folder next to the game. A SHIP_HOME left by another portable game is not the player's and is ignored.
  * @param args Command line without the program name.
  * @param env Process state.
  * @return Absolute path of the folder, or nothing when the usual data folder applies.
@@ -52,7 +56,8 @@ std::optional<std::filesystem::path> resolvePortableHome(const std::vector<std::
 void applyPortableHome(const std::filesystem::path& home);
 
 /**
- * Resolves and applies the portable folder of this process. Must run before any data file is opened.
+ * Resolves and applies the portable folder of this process, and clears what another portable game left in the
+ * environment. Must run before any data file is opened.
  * @param args Command line without the program name.
  * @param folderName Folder that turns the mode on when it sits next to the game.
  * @return The folder in use, or nothing when the usual data folder applies.

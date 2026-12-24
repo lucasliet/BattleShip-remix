@@ -503,8 +503,8 @@ static std::shared_ptr<Ship::Context> sContext;
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
 
-/* Recursively walk mods/ in the data folder and next to the executable
- * (mods/ModDiscovery.h), mounting any folder that contains a
+/* Recursively walk mods/ next to the executable and, on Linux, in the data
+ * folder (mods/ModDiscovery.h), mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
  * with the LUS ArchiveManager. Folders without a manifest.json are
  * treated as category dirs and traversed for nested mods.
@@ -536,8 +536,10 @@ void MountModsDir() {
 	const std::vector<fs::path> roots = { modsDir };
 #else
 	std::error_code rootEc;
-	const std::vector<fs::path> roots = ssb64::mods::modRoots(
-		fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc), ssb64::RealAppBundlePath());
+	const fs::path bundleDir = ssb64::RealAppBundlePath();
+	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
+	const std::vector<fs::path> roots =
+		ssb64::mods::modRoots(ssb64::mods::kSearchesDataDir ? dataDir : bundleDir, bundleDir);
 #endif
 
 	/* Build a set of already-mounted archive paths so we don't
@@ -1164,8 +1166,9 @@ static int PortInitImpl(int argc, char* argv[]) {
 			{ "NON_EQUIVALENT", "1" },
 			{ "AVOID_UB", "1" },
 		};
-		/* The packages ship .tcc/ next to the executable; a copy in the data folder wins. */
-		const std::string locatedTcc = ssb64::LocateExistingFile(".tcc");
+		/* The AppImage ships .tcc/ next to the executable; a copy in the data folder wins. */
+		const std::string locatedTcc =
+			ssb64::mods::kSearchesDataDir ? ssb64::LocateExistingFile(".tcc") : std::string();
 		const std::string tccDir =
 			locatedTcc.empty() ? Ship::Context::GetPathRelativeToAppDirectory(".tcc") : locatedTcc;
 		std::vector<std::string> includePaths = {

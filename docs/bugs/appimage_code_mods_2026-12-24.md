@@ -12,10 +12,10 @@ folder worked. Found while adding the portable mode (#27).
 
 **Fix.**
 
-- `port/mods/ModDiscovery.{h,cpp}` searches the data folder first and then the folder of the executable. A mod at the same
+- On Linux, `port/mods/ModDiscovery.{h,cpp}` searches the data folder first and then the folder of the executable. A mod at the same
   relative path in both is taken from the data folder. When both are the same folder, as in a development build, it is
   searched once.
-- `.tcc` is resolved in the data folder and then next to the executable. The AppImage ships it in `usr/bin/.tcc` with the
+- On Linux, `.tcc` is resolved in the data folder and then next to the executable. The AppImage ships it in `usr/bin/.tcc` with the
   TinyCC license, and packaging fails when it is missing.
 
 **Side effect.** A `.zip` texture pack in the data folder's `mods/` is now also mounted as an archive, as already happened
@@ -29,5 +29,5 @@ and next to a `.zip` pack of 3000 textures, which was still indexed. A developme
 executable mounted it once. Unit tests: `cmake --build <build> --target run_mod_discovery_tests`. Windows and macOS were
 not run.
 
-**Open.** The macOS `.app` does not ship `.tcc` either: a mod in the data folder is now mounted there, but does not compile.
-The game logs the failure and continues without C mods.
+**Open.** Windows and macOS keep searching C mods only next to the executable. The macOS `.app` does not ship `.tcc`, so C
+mods do not compile there.

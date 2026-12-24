@@ -7,6 +7,13 @@
 
 namespace ssb64::mods {
 
+/** The data folder is searched on Linux only: the AppImage has no writable folder next to the executable. */
+#if defined(__linux__)
+inline constexpr bool kSearchesDataDir = true;
+#else
+inline constexpr bool kSearchesDataDir = false;
+#endif
+
 /**
  * Lists the mods/ folders to search, the first one winning when a mod is in both.
  * @param dataDir Data folder of the app.
