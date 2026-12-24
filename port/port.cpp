@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <optional>
 #include <typeinfo>
 #include <unordered_set>
 
@@ -36,6 +37,10 @@
 #include <ship/resource/ResourceType.h>
 
 #include "app_paths.h"
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(__PS5__)
+#define PORT_PORTABLE_MODE 1
+#include "portable_mode.h"
+#endif
 #include "bridge/audio_bridge.h"
 #include "bridge/framebuffer_capture.h"
 #include "enhancements/enhancements.h"
@@ -1458,6 +1463,17 @@ int main(int argc, char* argv[]) {
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	const bool utf8_narrow_strings = port_use_utf8_narrow_strings();
 #endif
+#ifdef PORT_PORTABLE_MODE
+	std::optional<std::filesystem::path> portableHome;
+	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
+	try {
+		portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "%s: %s\n", SSB64_APP_NAME, e.what());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SSB64_APP_NAME, e.what(), nullptr);
+		return 1;
+	}
+#endif
 	/* Use an absolute path for ssb64.log so it lands in a predictable
 	 * place regardless of how the binary was launched (Finder / open /
 	 * shell from any cwd). SDL_GetPrefPath returns the OS app-data dir
@@ -1479,6 +1495,11 @@ int main(int argc, char* argv[]) {
 		/* No SDL pref path on the PS5 title; /app0 (the cwd) is read-only. */
 		logPath = Ship::PS5::GetDataDirectory() + "/ssb64.log";
 #else
+#ifdef PORT_PORTABLE_MODE
+		if (portableHome) {
+			logPath = (*portableHome / "ssb64.log").string();
+		} else
+#endif
 		if (char* p = SDL_GetPrefPath(NULL, "BattleShip")) {
 			logPath = std::string(p) + "ssb64.log";
 			SDL_free(p);
@@ -1504,6 +1525,13 @@ int main(int argc, char* argv[]) {
 	}
 	PS5_BOOT_TRACE("log opened");
 	port_log("SSB64: main entered\n");
+#ifdef PORT_PORTABLE_MODE
+	if (portableHome) {
+		port_log("SSB64: portable mode, data folder %s\n", portableHome->c_str());
+	} else if (ssb64::dataDirArgument(arguments)) {
+		port_log("SSB64: --data-dir ignored, SHIP_HOME is already set to %s\n", std::getenv("SHIP_HOME"));
+	}
+#endif
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	if (!utf8_narrow_strings) {
 		port_log("SSB64: setlocale(LC_CTYPE, \".UTF-8\") failed; folders with accented names may not open\n");
