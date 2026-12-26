@@ -156,6 +156,7 @@ Copy-Item $TorchExe      (Join-Path $StageDir "torch.exe")
 Copy-Item $F3DO2R        (Join-Path $StageDir "f3d.o2r")
 Copy-Item (Join-Path $Root "gamecontrollerdb.txt") $StageDir
 Copy-Item (Join-Path $Root "config.yml") $StageDir
+if ($Ver -eq "remix") { Copy-Item (Join-Path $Root "recomplauncher.json") $StageDir }
 Copy-Item (Join-Path $Root "yamls\$Ver\*.yml") (Join-Path $StageDir "yamls\$Ver")
 
 # Bundle the ESC menu fonts. Menu.cpp::FindMenuAssetPath walks up from
