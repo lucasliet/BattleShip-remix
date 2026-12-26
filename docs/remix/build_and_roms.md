@@ -129,6 +129,7 @@ body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (
   `scripts/linux/Dockerfile.jammy`, keeps the binary in `build-linux-release/` and writes the AppImage to `dist/linux/`. To run the release script `scripts/package-linux.sh` on a Linux host
   instead, `scripts/linux/setup-appimage-tools.sh` puts the same pinned `appimagetool` and `linuxdeploy` in `.toolchain/host/bin`; then
   `PATH="$PWD/.toolchain/host/bin:$PATH" APPIMAGE_EXTRACT_AND_RUN=1 scripts/package-linux.sh`.
+- Both macOS scripts set the minimum system of the `.app` from its executables and dylibs (`scripts/macos/min-system-version.sh`), so a Homebrew dylib built for a newer macOS raises it.
 - The version comes from `DIST_VERSION`, default `2.0.1-port.<short HEAD>`. Check that the `.o2r.recipe` in `build/` matches the binary's recipe hash (the `SSB64 asset recipe hash` line of the CMake configure) before packaging.
 
 ## Installing a release package of BattleShip-Remix

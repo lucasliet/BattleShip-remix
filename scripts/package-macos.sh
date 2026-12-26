@@ -65,11 +65,13 @@ JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 #   1. $BATTLESHIP_VERSION env — release CI sets this to the tag.
 #   2. Nearest release tag from git.
 #   3. "0.0.0" fallback for tarball builds (no git metadata).
-# CFBundle*Version want dotted numerics, so strip the tag's leading "v"
-# and fall back if what's left isn't numeric.
+# The tag loses its leading "v". CFBundleShortVersionString is only shown to
+# the user, so it keeps a suffix such as "-port.18"; CFBundleVersion wants
+# dotted numerics, so it drops it. Anything else falls back to 0.0.0.
 APP_TAG="${BATTLESHIP_VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)}"
 APP_VERSION="${APP_TAG#v}"
-[[ "$APP_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || APP_VERSION="0.0.0"
+[[ "$APP_VERSION" =~ ^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.-]+)?$ ]] || APP_VERSION="0.0.0"
+APP_BUILD_VERSION="${APP_VERSION%%-*}"
 
 step() { printf '\n\033[36m=== %s ===\033[0m\n' "$1"; }
 fail() { printf '\033[31mERROR: %s\033[0m\n' "$1" >&2; exit 1; }
@@ -221,33 +223,6 @@ BSD, BSD-3-Clause, MIT). Refer to those upstream packages for full
 license texts.
 EOF
 
-# ── 4. Info.plist ──
-# Minimal but sufficient: bundle ID, version, executable name, high-DPI flag.
-# CFBundleIdentifier picks the same reverse-DNS the user's app-data dir
-# is scoped to (battleship), keeping save state stable across signed/unsigned
-# rebuilds.
-cat > "$APP/Contents/Info.plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleName</key>                <string>$APP_NAME</string>
-    <key>CFBundleDisplayName</key>         <string>$APP_NAME</string>
-    <key>CFBundleIdentifier</key>          <string>$APP_BUNDLE_ID</string>
-    <key>CFBundleVersion</key>             <string>$APP_VERSION</string>
-    <key>CFBundleShortVersionString</key>  <string>$APP_VERSION</string>
-    <key>CFBundlePackageType</key>         <string>APPL</string>
-    <key>CFBundleSignature</key>           <string>????</string>
-    <key>CFBundleExecutable</key>          <string>$APP_NAME</string>
-    <key>CFBundleIconFile</key>            <string>AppIcon</string>
-    <key>LSMinimumSystemVersion</key>      <string>11.0</string>
-    <key>NSHighResolutionCapable</key>     <true/>
-    <key>NSSupportsAutomaticGraphicsSwitching</key> <true/>
-</dict>
-</plist>
-EOF
-
 # Make the binaries executable (cp preserves mode, but be defensive).
 chmod +x "$APP/Contents/MacOS/$APP_NAME" "$APP/Contents/MacOS/torch"
 
@@ -390,7 +365,39 @@ for bin in "$APP/Contents/MacOS/$APP_NAME" "$APP/Contents/MacOS/torch"; do
     done
 done
 
-# ── 4b. Sign the bundle as a unit ──
+# ── 4b. Info.plist ──
+# Minimal but sufficient: bundle ID, version, executable name, high-DPI flag.
+# CFBundleIdentifier picks the same reverse-DNS the user's app-data dir
+# is scoped to (battleship), keeping save state stable across signed/unsigned
+# rebuilds.
+# Written after the dylibs are bundled: the minimum system comes from every
+# Mach-O file in the app, and a Homebrew dylib can need a newer macOS than
+# the executable.
+MIN_SYSTEM_VERSION="$("$ROOT/scripts/macos/min-system-version.sh" "$APP/Contents")" \
+    || fail "could not read the minimum macOS version of $APP"
+cat > "$APP/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>                <string>$APP_NAME</string>
+    <key>CFBundleDisplayName</key>         <string>$APP_NAME</string>
+    <key>CFBundleIdentifier</key>          <string>$APP_BUNDLE_ID</string>
+    <key>CFBundleVersion</key>             <string>$APP_BUILD_VERSION</string>
+    <key>CFBundleShortVersionString</key>  <string>$APP_VERSION</string>
+    <key>CFBundlePackageType</key>         <string>APPL</string>
+    <key>CFBundleSignature</key>           <string>????</string>
+    <key>CFBundleExecutable</key>          <string>$APP_NAME</string>
+    <key>CFBundleIconFile</key>            <string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key>      <string>$MIN_SYSTEM_VERSION</string>
+    <key>NSHighResolutionCapable</key>     <true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key> <true/>
+</dict>
+</plist>
+EOF
+
+# ── 4c. Sign the bundle as a unit ──
 # Sign after dylibbundler and install_name_tool because both mutate Mach-O
 # load commands. Developer ID CI uses hardened runtime + secure timestamp
 # for notarization; local builds keep an ad-hoc fallback so packaging stays

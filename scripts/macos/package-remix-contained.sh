@@ -76,6 +76,7 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
+MIN_SYSTEM_VERSION="$("$ROOT/scripts/macos/min-system-version.sh" "$APP/Contents")" || fail "could not read the minimum macOS version of $APP"
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
@@ -91,7 +92,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleSignature</key>           <string>????</string>
     <key>CFBundleExecutable</key>          <string>$APP_NAME</string>
     <key>CFBundleIconFile</key>            <string>AppIcon</string>
-    <key>LSMinimumSystemVersion</key>      <string>11.0</string>
+    <key>LSMinimumSystemVersion</key>      <string>$MIN_SYSTEM_VERSION</string>
     <key>NSHighResolutionCapable</key>     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key> <true/>
 </dict>
