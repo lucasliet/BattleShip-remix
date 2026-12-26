@@ -21,6 +21,7 @@ Detailed reference material lives under `docs/`. Read the file that matches the 
 | Resolved bugs (index + per-bug root cause / fix write-ups) | `docs/bugs/README.md` |
 | **Smash Remix port: the only active plan (follow it task by task)** | `docs/remix/ROADMAP.md` |
 | Smash Remix reference docs, open-item ledger (`patch_audit.md`) and index | `docs/remix/README.md` |
+| Stores and launchers that publish the game: checks, player reports, replies, listings, store teams | skill `store-upkeep` (`.claude/skills/store-upkeep/SKILL.md`) |
 
 Ongoing investigations and handoff notes are loose `.md` files at the top level of `docs/` — check there before starting work on rendering, collision, or animation issues so you don't duplicate prior effort.
 
@@ -164,6 +165,9 @@ A test build for a reporter is the same workflow run by hand with a release cand
 (`gh workflow run release-remix.yml --ref feature/remix-port -f version=v2.0.1-port.<next>-rc.1`): no tag and no release.
 The updater offers the last published release to it, because it only checks that the versions differ. Link the artifact
 on the issue and tell the reporter not to accept the update until the next release is out.
+
+After a release is published, check that every store serves it with the `store-upkeep` skill. Replies, listing edits and
+messages to store teams need the owner's yes first.
 
 ---
 
