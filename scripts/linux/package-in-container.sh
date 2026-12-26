@@ -20,6 +20,8 @@ export ARCH="$ARCH_TAG"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin/assets/css_icons" "$APPDIR/usr/share/$APP_NAME/assets/custom/fonts" "$APPDIR/usr/share/$APP_NAME/licenses"
 cp "$OUT/$APP_NAME" "$APPDIR/usr/bin/$APP_NAME"
+cp -r "$OUT/.tcc" "$APPDIR/usr/bin/.tcc"
+mv "$APPDIR/usr/bin/.tcc/COPYING" "$APPDIR/usr/share/$APP_NAME/licenses/tinycc-COPYING.txt"
 cp "$ASSETS/$APP_NAME.o2r" "$ASSETS/$APP_NAME.o2r.recipe" "$ASSETS/f3d.o2r" "$APPDIR/usr/bin/"
 cp "$ASSETS"/assets/css_icons/*.png "$APPDIR/usr/bin/assets/css_icons/"
 cp "$SRC/gamecontrollerdb.txt" "$APPDIR/usr/share/$APP_NAME/"
@@ -55,6 +57,7 @@ cat > "$APPDIR/AppRun" <<RUN
 HERE="\$(dirname "\$(readlink -f "\${0}")")"
 export PATH="\$HERE/usr/bin:\$PATH"
 export LD_LIBRARY_PATH="\$HERE/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+export SSB64_LAUNCH_DIR="\$(pwd -P)"
 cd "\$HERE/usr/share/$APP_NAME" || exit 1
 exec "\$HERE/usr/bin/$APP_NAME" "\$@"
 RUN

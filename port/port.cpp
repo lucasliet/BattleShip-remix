@@ -27,7 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <functional>
+#include <optional>
 #include <typeinfo>
 #include <unordered_set>
 
@@ -40,6 +40,10 @@
 #if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
 #define PORT_LAUNCHER_SUPPORT 1
 #include "launcher_support.h"
+#endif
+#if defined(__linux__) && defined(PORT_LAUNCHER_SUPPORT)
+#define PORT_PORTABLE_MODE 1
+#include "portable_mode.h"
 #endif
 #include "bridge/audio_bridge.h"
 #include "bridge/framebuffer_capture.h"
@@ -99,6 +103,7 @@ extern "C" void ps5_install_crash_trace(void);
 #endif
 #ifndef DISABLE_SCRIPTING
 #include "mods/HookManager.h"
+#include "mods/ModDiscovery.h"
 #include "mods/SymbolResolver.h"
 #endif
 #include "renderdoc_trigger.h"
@@ -506,22 +511,29 @@ static std::string sGameRomPath;
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
 
-#ifndef BATTLESHIP_UWP
 /**
- * Picks the mods/ folder of this launch.
- * @return The launcher's folder when it chose one, else the folder next to the executable.
+ * Lists the mods/ folders of this platform.
+ * @return Folders to search, the first one winning.
  */
-static std::filesystem::path DesktopModsDir() {
-#ifdef PORT_LAUNCHER_SUPPORT
-	if (const auto launcherDir = ssb64::launcherDataDirectory()) {
-		return std::filesystem::path(*launcherDir) / "mods";
-	}
+static std::vector<std::filesystem::path> ModSearchRoots() {
+	namespace fs = std::filesystem;
+#ifdef BATTLESHIP_UWP
+	const fs::path usbMods(ssb64::ExternalDataPath("mods"));
+	std::error_code rootEc;
+	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
+	                           ? usbMods
+	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
+	return { modsDir };
+#else
+	std::error_code rootEc;
+	const fs::path bundleDir = ssb64::RealAppBundlePath();
+	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
+	return ssb64::mods::modRoots(ssb64::mods::searchesDataDir() ? dataDir : bundleDir, bundleDir);
 #endif
-	return std::filesystem::path(ssb64::RealAppBundlePath() + "/mods");
 }
-#endif
 
-/* Recursively walk mods/, mounting any folder that contains a
+/* Recursively walk mods/ next to the executable and, where the data folder is
+ * searched too (mods/ModDiscovery.h), in it, mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
  * with the LUS ArchiveManager. Folders without a manifest.json are
  * treated as category dirs and traversed for nested mods.
@@ -544,19 +556,7 @@ void MountModsDir() {
 	auto am = rm->GetArchiveManager();
 	if (!am) return;
 
-#ifdef BATTLESHIP_UWP
-	const fs::path usbMods(ssb64::ExternalDataPath("mods"));
-	std::error_code rootEc;
-	const fs::path modsDir = fs::is_directory(usbMods, rootEc)
-	                           ? usbMods
-	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
-#else
-	const fs::path modsDir = DesktopModsDir();
-#endif
-	std::error_code ec;
-	if (!fs::exists(modsDir, ec)) {
-		return;
-	}
+	const std::vector<fs::path> roots = ModSearchRoots();
 
 	/* Build a set of already-mounted archive paths so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
@@ -582,40 +582,24 @@ void MountModsDir() {
 		}
 	};
 
-	std::function<void(const fs::path&)> walk = [&](const fs::path& dir) {
-		std::error_code ec_local;
-		for (const auto& entry : fs::directory_iterator(dir, ec_local)) {
-			const fs::path p = entry.path();
-			if (entry.is_regular_file(ec_local)) {
-				const std::string ext = p.extension().string();
-				if (ext == ".o2r" || ext == ".otr" || ext == ".zip") {
-					try_mount(p);
-				}
-				continue;
-			}
-			if (!entry.is_directory(ec_local)) {
-				continue;
-			}
-			/* A folder containing manifest.json is a mod. Otherwise
-			 * treat it as a category directory and recurse. */
-			if (fs::exists(p / "manifest.json", ec_local)) {
-				try_mount(p);
-			} else {
-				walk(p);
-			}
-		}
-	};
-	walk(modsDir);
+	for (const fs::path& archive : ssb64::mods::findModArchives(roots)) {
+		try_mount(archive);
+	}
 }
 
-/* Unmount mod archives whose on-disk source no longer exists. MountModsDir
+/* Unmount mod archives whose on-disk source no longer exists, and those that
+ * lost their place to a copy added to the data folder at runtime: startup
+ * mounts only that copy, so a rescan must not keep both. MountModsDir
  * only ever ADDS archives, so a mod folder/.o2r deleted at runtime stays
  * mounted in the ArchiveManager for the rest of the session — Hot Reload would
  * recompile it from the still-mounted VFS and Rescan would still list it.
  * Removing the stale archive here lets both reflect deletions. Only archives
- * carrying a manifest.json are considered, so the base game + shader archives
- * are never touched. Call with mod scripts already unloaded (the loaded image
- * is independent of the archive, but unloading first keeps state consistent). */
+ * carrying a manifest.json or mounted from a mods/ folder are considered, so the
+ * base game + shader archives are never touched. A deleted archive without a
+ * manifest is dropped only from the data folder's mods/, where it would stay
+ * mounted next to the one it replaced. Call with mod scripts already unloaded
+ * (the loaded image is independent of the archive, but unloading first keeps
+ * state consistent). */
 void UnmountMissingMods() {
 	namespace fs = std::filesystem;
 	auto rm = sContext ? sContext->GetResourceManager() : nullptr;
@@ -625,12 +609,24 @@ void UnmountMissingMods() {
 	auto archives = am->GetArchives();
 	if (!archives) return;
 
+	std::unordered_set<std::string> shadowed;
+	const std::vector<fs::path> roots = ModSearchRoots();
+	for (const fs::path& path : ssb64::mods::findShadowedModArchives(roots)) {
+		shadowed.insert(path.generic_string());
+	}
+	const std::string dataMods = roots.size() > 1 ? roots.front().generic_string() + "/" : "";
+
 	/* Collect first, then remove — don't mutate the manager's list mid-walk. */
 	std::vector<std::string> stale;
 	for (const auto& a : *archives) {
 		if (!a) continue;
-		if (!a->HasFile("manifest.json")) continue; /* not a mod */
+		if (shadowed.contains(a->GetPath())) {
+			stale.push_back(a->GetPath());
+			continue;
+		}
 		const std::string path = a->GetPath();
+		const bool isInDataMods = !dataMods.empty() && path.starts_with(dataMods);
+		if (!isInDataMods && !a->HasFile("manifest.json")) continue; /* not a mod */
 		std::error_code ec;
 		if (!fs::exists(fs::path(path), ec)) {
 			stale.push_back(path);
@@ -638,7 +634,7 @@ void UnmountMissingMods() {
 	}
 	for (const auto& path : stale) {
 		am->RemoveArchive(path);
-		port_log("SSB64: unmounted deleted mod archive -> %s\n", path.c_str());
+		port_log("SSB64: unmounted deleted or replaced mod archive -> %s\n", path.c_str());
 	}
 }
 
@@ -1203,14 +1199,11 @@ static int PortInitImpl(int argc, char* argv[]) {
 			{ "NON_EQUIVALENT", "1" },
 			{ "AVOID_UB", "1" },
 		};
-		std::string tccDir = Ship::Context::GetPathRelativeToAppDirectory(".tcc");
-#ifdef PORT_LAUNCHER_SUPPORT
-		if (ssb64::launcherDataDirectory()) {
-			/* The launcher's folder holds the player's files; .tcc/ ships next to the executable. */
-			const std::string locatedTcc = ssb64::LocateExistingFile(".tcc");
-			if (!locatedTcc.empty()) tccDir = locatedTcc;
-		}
-#endif
+		/* The packages ship .tcc/ next to the executable; a copy in the data folder wins. */
+		const std::string locatedTcc =
+			ssb64::mods::searchesDataDir() ? ssb64::LocateExistingFile(".tcc") : std::string();
+		const std::string tccDir =
+			locatedTcc.empty() ? Ship::Context::GetPathRelativeToAppDirectory(".tcc") : locatedTcc;
 		std::vector<std::string> includePaths = {
 			tccDir + "/include",
 			tccDir + "/include/tcc",
@@ -1530,12 +1523,22 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	std::optional<std::filesystem::path> launcherLogs;
+#ifdef PORT_PORTABLE_MODE
+	std::optional<std::filesystem::path> portableHome;
+	bool isDataDirRequested = false;
+#endif
 	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
 	ssb64::LauncherOptions launcherOptions;
 	try {
 		launcherOptions = ssb64::parseLauncherOptions(arguments);
 		sGameRomPath = launcherOptions.romPath;
 		launcherLogs = ssb64::enableLauncherHome();
+#ifdef PORT_PORTABLE_MODE
+		isDataDirRequested = ssb64::dataDirArgument(arguments).has_value();
+		if (!launcherLogs) {
+			portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
+		}
+#endif
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "%s: %s\n", SSB64_APP_NAME, e.what());
 		if (std::find(arguments.begin(), arguments.end(), "--prepare") == arguments.end()) {
@@ -1570,6 +1573,11 @@ int main(int argc, char* argv[]) {
 			logPath = (*launcherLogs / "ssb64.log").string();
 		} else
 #endif
+#ifdef PORT_PORTABLE_MODE
+		if (portableHome) {
+			logPath = (*portableHome / "ssb64.log").string();
+		} else
+#endif
 		if (char* p = SDL_GetPrefPath(NULL, "BattleShip")) {
 			logPath = std::string(p) + "ssb64.log";
 			SDL_free(p);
@@ -1595,6 +1603,13 @@ int main(int argc, char* argv[]) {
 	}
 	PS5_BOOT_TRACE("log opened");
 	port_log("SSB64: main entered\n");
+#ifdef PORT_PORTABLE_MODE
+	if (portableHome) {
+		port_log("SSB64: portable mode, data folder %s\n", portableHome->c_str());
+	} else if (isDataDirRequested) {
+		port_log("SSB64: --data-dir ignored, SHIP_HOME is already set to %s\n", std::getenv("SHIP_HOME"));
+	}
+#endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	if (launcherLogs) {
 		port_log("SSB64: started by a launcher, data folder %s\n", std::getenv("SHIP_HOME"));

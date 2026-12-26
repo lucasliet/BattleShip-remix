@@ -23,4 +23,7 @@ cmake -B /work/build -S /work/src -GNinja -DCMAKE_BUILD_TYPE=Release -DNON_PORTA
 cmake --build /work/build --target ssb64 -j"$(nproc)"
 mkdir -p /out
 cp /work/build/BattleShip-Remix /out/
+rm -rf /out/.tcc
+cp -r /work/build/.tcc /work/build/_deps/tinycc-src/COPYING /out/
+mv /out/COPYING /out/.tcc/COPYING
 echo BUILD_DONE

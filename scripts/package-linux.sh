@@ -7,6 +7,7 @@
 #   AppDir/
 #     usr/bin/BattleShip                 — main executable
 #     usr/bin/torch                      — sidecar for first-run extraction
+#     usr/bin/.tcc/                      — TinyCC headers and libtcc1.a, to compile C mods
 #     usr/share/BattleShip/f3d.o2r       — Fast3D shaders (ROM-independent)
 #     usr/share/BattleShip/config.yml    — Torch extraction config
 #     usr/share/BattleShip/yamls/us/*.yml — Torch extraction recipes
@@ -18,6 +19,8 @@
 #
 # Built with NON_PORTABLE=ON so saves and config land in
 # $XDG_DATA_HOME/BattleShip/ (or ~/.local/share/BattleShip/) instead of cwd.
+# A <APP_NAME>-data/ folder next to the AppImage, or --data-dir, replaces it
+# (port/portable_mode.h).
 # BattleShip.o2r is NOT bundled — extracted on first launch via the ImGui
 # wizard from the user's ROM into the app-data dir.
 #
@@ -105,6 +108,10 @@ GAME_BIN="$BUILD_DIR/$APP_NAME"   # CMake OUTPUT_NAME == SSB64_APP_NAME
 TORCH_BIN="$BUILD_DIR/TorchExternal/src/TorchExternal-build/torch"
 [[ -x "$GAME_BIN" ]] || fail "BattleShip binary not found at $GAME_BIN"
 [[ -x "$TORCH_BIN" ]] || fail "torch binary not found at $TORCH_BIN"
+TCC_DIR="$BUILD_DIR/.tcc"         # staged next to the binary by its post-build step
+[[ -f "$TCC_DIR/lib/libtcc1.a" ]] || fail "TinyCC runtime not found at $TCC_DIR"
+TCC_LICENSE="$BUILD_DIR/_deps/tinycc-src/COPYING"
+[[ -f "$TCC_LICENSE" ]] || fail "TinyCC license not found at $TCC_LICENSE"
 
 # ── 4. Assemble AppDir ──
 step "Assembling $APPDIR"
@@ -113,6 +120,7 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/$APP_NAME/yamls/$VER"
 
 cp "$GAME_BIN"   "$APPDIR/usr/bin/$APP_NAME"
 cp "$TORCH_BIN"  "$APPDIR/usr/bin/torch"
+cp -r "$TCC_DIR" "$APPDIR/usr/bin/.tcc"
 cp "$F3D_O2R"    "$APPDIR/usr/share/$APP_NAME/f3d.o2r"
 cp "$ROOT/gamecontrollerdb.txt" "$APPDIR/usr/share/$APP_NAME/gamecontrollerdb.txt"
 cp "$ROOT/config.yml" "$APPDIR/usr/share/$APP_NAME/config.yml"
@@ -151,12 +159,14 @@ if [[ -f "$ROOT/torch/LICENSE" ]]; then
 else
     fail "torch/LICENSE not found — submodules not initialized?"
 fi
+cp "$TCC_LICENSE" "$APPDIR/usr/share/$APP_NAME/licenses/tinycc-COPYING.txt"
 cat > "$APPDIR/usr/share/$APP_NAME/licenses/README.txt" <<'EOF'
 This directory contains license texts for third-party components whose
 compiled code is included in this BattleShip distribution:
 
   - libultraship-LICENSE.txt  (MIT, Copyright (c) 2022 kenix3)
   - torch-LICENSE.txt         (MIT, Copyright (c) 2023 Lywx)
+  - tinycc-COPYING.txt        (LGPL 2.1; source at https://github.com/TinyCC/tinycc)
 
 Bundled font licenses (SIL Open Font License 1.1) live alongside the
 font files at assets/custom/fonts/.
@@ -288,6 +298,7 @@ cat > "$APPDIR/AppRun" <<EOF
 HERE="\$(dirname "\$(readlink -f "\${0}")")"
 export PATH="\$HERE/usr/bin:\$PATH"
 export LD_LIBRARY_PATH="\$HERE/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+export SSB64_LAUNCH_DIR="\$(pwd -P)"
 cd "\$HERE/usr/share/$APP_NAME" || exit 1
 exec "\$HERE/usr/bin/$APP_NAME" "\$@"
 EOF

@@ -142,6 +142,24 @@ on macOS.
 
 Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
 
+## Portable mode (Linux)
+
+By default the AppImage keeps its files in `~/.local/share/BattleShip-Remix/`. To keep the save, settings, logs,
+extracted game data and `mods/` (C mods and texture packs) next to the game, use either:
+
+- **A folder:** create an empty `BattleShip-Remix-data` folder next to the AppImage. The game uses it on every launch.
+- **A flag:** `--data-dir <folder>`, for launchers and scripts. The folder is created when it is missing, and a relative
+  path starts from where you call the AppImage. This keeps everything beside the AppImage:
+
+  ```bash
+  cd /path/to/BattleShip-Remix && exec ./BattleShip-Remix-x86_64.AppImage --data-dir . "$@"
+  ```
+
+The `SHIP_HOME` environment variable, when set, wins over both, and `--data-dir` wins over the folder. In RecompLauncher,
+the launcher's folder wins over all of them. Nothing is moved for you: to bring an existing save and settings, close the
+game and copy the contents of `~/.local/share/BattleShip-Remix/` into the new folder. Remove the folder or the flag to go
+back to the default. The game refuses to start when it cannot write to the folder. The in-game updater keeps the mode.
+
 ## About the BattleShip port
 
 BattleShip, the port this fork builds on, was created by [JRickey](https://github.com/JRickey). From its author:
