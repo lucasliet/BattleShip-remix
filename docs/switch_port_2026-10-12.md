@@ -1,6 +1,6 @@
 # BattleShip — Nintendo Switch (homebrew) port notes
 
-**Status:** shipped in the releases (`BattleShip-Remix.nro` and `BattleShip-Remix-switch.zip`); first written 2026-10-12.
+**Status:** shipped in the releases (`BattleShip-Remix-switch.zip`); first written 2026-10-12.
 **Branches:** `ssb64-nx` in the `libultraship/` submodule, `feature/remix-port` here.
 Build and packaging commands: `docs/remix/build_and_roms.md` (Switch build, in-game updater).
 
@@ -45,7 +45,7 @@ The Details text (with the absolute destination folder) is also written to `ssb6
 
 The in-game updater downloads `BattleShip-Remix-switch.zip` (not the bare `.nro`) and unpacks it into `update-pending/` next to the running `.nro`. Once staging is complete it writes a `.complete` marker, and only then swaps the `.nro` right away, as before (a swapped `.nro` without its companion files is the one state the boot-time apply cannot repair); a pending folder without the marker is an interrupted update. At the next boot, before libultraship opens any file, `switch_update_apply.cpp` moves the pending files (`f3d.o2r`, `config.yml`, `gamecontrollerdb.txt`, `assets/`, `README.txt`) into place. HOS cannot replace open files and libnx `rename` does not overwrite, so each existing file is first moved aside as `.old`. If applying fails, the system error screen names the file and tells the player to delete the `update-pending` folder or reinstall from the zip.
 
-`BattleShip-Remix.o2r` and `.o2r.recipe` are not in the zip and are never touched: when a release changes the asset recipe, a freshly extracted pair is still copied from a desktop build (the asset check above explains it on screen). The bare `BattleShip-Remix.nro` asset stays published for one transitional release, because builds up to `v2.0.1-port.9` download it by name. Hardware validation of this flow has not been done yet.
+`BattleShip-Remix.o2r` and `.o2r.recipe` are not in the zip and are never touched: when a release changes the asset recipe, a freshly extracted pair is still copied from a desktop build (the asset check above explains it on screen). Builds up to `v2.0.1-port.9` looked for a bare `BattleShip-Remix.nro` asset, published up to `v2.0.1-port.18`; they now need one manual install from the zip. Hardware validation of this flow has not been done yet.
 
 ## Decisions and reasons
 

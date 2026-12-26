@@ -17,7 +17,7 @@ Build trees keep the intermediate files; every finished deliverable goes to `dis
 | macOS | `build-bundle-<version>/` (`scripts/package-macos.sh`); `build-macos-release/` (`scripts/macos/package-remix-contained.sh`) | `BattleShip-Remix.app`, `BattleShip-Remix.dmg`, `BattleShip-Remix-macos.zip`; the test package as `BattleShip-Remix-<version>-macOS-<arch>.dmg` and `.zip` |
 | Linux | `build-bundle-linux-<version>/` (`scripts/package-linux.sh`); `build-linux-release/` (`scripts/linux/package-remix-appimage.sh`, binary only) | `BattleShip-Remix.AppDir/`, `BattleShip-Remix-x86_64.AppImage`; the test package as `BattleShip-Remix-<version>-linux-x86_64.AppImage` |
 | Windows | `build-bundle-win-<version>-<flavor>\` (`scripts/package-windows.ps1`) | `BattleShip-Remix\` (staged folder), `BattleShip-Remix-windows-x64.zip` |
-| Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` and `BattleShip-Remix.nro` |
+| Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` |
 | Switch 2 (experimental) | `build-switch2/` (`scripts/switch/build-switch2.sh`) | none locally (the `.nro` stays in the build tree); the manual `build-switch2.yml` workflow keeps `BattleShip-Remix-switch2.zip` as a workflow artifact, never as a release asset |
 | Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
 | PS5 | `build-ps5/` (`scripts/ps5/build.sh`; the boilerplate stage stays in `build-ps5/ps5-app/`) | `PPSA99264/` (title folder), `BattleShip-Remix-ps5-PPSA99264.zip` (its top folder is `PPSA99264/`) |
@@ -117,8 +117,8 @@ To redo only the assets: `cmake --build build --target ExtractAssets`.
 These packages **embed `BattleShip-Remix.o2r`**, which is derived from the ROM. They are for personal use only and are never redistributed. A distributable package does
 not carry the `.o2r`: it is extracted from the user's ROM on first run, as `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1` do for every version. The fork's releases come from `.github/workflows/release-remix.yml`: a `v*` tag builds the
-macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip) plus the bare
-`BattleShip-Remix.nro` (kept for one transitional release, because Switch builds up to `v2.0.1-port.9` download it by name; drop it in the release after the one that ships the zip updater), the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
+macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip),
+the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
 body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (`AGENTS.md`, "Releases"). The Remix build's updater reads
 `lucasliet/BattleShip-remix` releases (`port/enhancements/Updater.cpp`). The inherited upstream workflows (`release.yml`, `build*.yml`) are disabled in the fork.
 
@@ -275,7 +275,7 @@ On the Switch, "Download Update" downloads the release asset `BattleShip-Remix-s
 stays as `.old` until the swap succeeds). "Restart Game" relaunches it through `envSetNextLoad`. At the next boot, before libultraship opens any file, the pending files
 (`f3d.o2r`, `config.yml`, `gamecontrollerdb.txt`, `assets/`, `README.txt`) are moved into place: HOS cannot replace open files and libnx `rename` does not overwrite, so each existing file is first moved aside as `.old`.
 If applying fails, the system error screen names the file and tells the player to delete the `update-pending` folder or reinstall from the zip. The user's `BattleShip-Remix.o2r` and `.o2r.recipe` are not in the zip and are never touched:
-when a release changes the asset recipe, the user still copies a freshly extracted `.o2r` and `.recipe` from a desktop build. Builds up to `v2.0.1-port.9` download the bare `BattleShip-Remix.nro` by name, so that asset stays published for one transitional release.
+when a release changes the asset recipe, the user still copies a freshly extracted `.o2r` and `.recipe` from a desktop build. Builds up to `v2.0.1-port.9` looked for a bare `BattleShip-Remix.nro` asset, published up to `v2.0.1-port.18`; they now need one manual install from the zip.
 Code: `port/enhancements/UpdaterSwitch.cpp` and `port/switch_update_apply.cpp` (libcurl through the
 `switch-curl` portlib, pinned in `scripts/switch/packages.lock`; TLS is the console's own ssl service), shared logic and tests in `UpdateRelease.cpp`/`UpdateInstall.cpp`/`UpdateZipInstall.cpp`
 (`cmake --build build --target run_updater_tests`).
