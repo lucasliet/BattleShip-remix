@@ -15,10 +15,11 @@ packaging to `.o2r`, hot reload), the canonical how-to is
 > **Scope:** the mod loader is **desktop-only** (Windows / Linux / macOS). It is
 > compiled out on Android and any build configured with `-DDISABLE_SCRIPTING`.
 > Mods are loaded from `<install>/mods/`, next to the executable, either as unpacked
-> folders (handy for development) or `.o2r` archives (for distribution). On Linux
-> they are also loaded from `mods/` in the app data folder (the one **Open Mods
-> Folder** shows), which wins when the same path exists in both. The macOS package
-> does not ship the TinyCC runtime yet, so mods do not compile there.
+> folders (handy for development) or `.o2r` archives (for distribution). On Linux,
+> and on every desktop when RecompLauncher starts the game, they are also loaded
+> from `mods/` in the app data folder (the one **Open Mods Folder** shows), which
+> wins when the same path exists in both. The macOS package does not ship the
+> TinyCC runtime yet, so mods do not compile there.
 
 ---
 

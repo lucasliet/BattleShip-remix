@@ -155,10 +155,10 @@ extracted game data and `mods/` (C mods and texture packs) next to the game, use
   cd /path/to/BattleShip-Remix && exec ./BattleShip-Remix-x86_64.AppImage --data-dir . "$@"
   ```
 
-The `SHIP_HOME` environment variable, when set, wins over both, and `--data-dir` wins over the folder. Nothing is moved
-for you: to bring an existing save and settings, close the game and copy the contents of
-`~/.local/share/BattleShip-Remix/` into the new folder. Remove the folder or the flag to go back to the default. The
-game refuses to start when it cannot write to the folder. The in-game updater keeps the mode.
+The `SHIP_HOME` environment variable, when set, wins over both, and `--data-dir` wins over the folder. In RecompLauncher,
+the launcher's folder wins over all of them. Nothing is moved for you: to bring an existing save and settings, close the
+game and copy the contents of `~/.local/share/BattleShip-Remix/` into the new folder. Remove the folder or the flag to go
+back to the default. The game refuses to start when it cannot write to the folder. The in-game updater keeps the mode.
 
 ## About the BattleShip port
 

@@ -35,5 +35,8 @@ left only the copy mounted and running, and deleting it brought the first one ba
 for a `.zip` without a manifest. Unit tests: `cmake --build <build> --target run_mod_discovery_tests`. Windows and macOS were
 not run.
 
-**Open.** Windows and macOS keep searching C mods only next to the executable. The macOS `.app` does not ship `.tcc`, so C
-mods do not compile there.
+**RecompLauncher.** When it starts the game, the same search and `.tcc` lookup apply on Windows and macOS too, with the
+launcher's folder as the data folder (`searchesDataDir`).
+
+**Open.** Without the launcher, Windows and macOS keep searching C mods only next to the executable. The macOS `.app` does
+not ship `.tcc`, so C mods do not compile there.

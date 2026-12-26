@@ -158,8 +158,9 @@ A port-only extension for [RecompLauncher](https://github.com/elripalda/RecompLa
 `.app` in the zip. The code is in `port/launcher_support.{h,cpp}`:
 
 - `RECOMPLAUNCHER_DATA=<folder>`: becomes `SHIP_HOME`, so every data path moves there, `ssb64.log` goes to its `logs/`, and
-  C mods are searched in its `mods/` instead of next to the executable. `.tcc/` still comes from the executable's folder when
-  the data folder has none. It wins over a `SHIP_HOME` that was already set. libultraship reads `SHIP_HOME` on Windows too since this support.
+  C mods are searched in its `mods/` and then next to the executable, the launcher's copy winning. `.tcc/` still comes from the
+  executable's folder when the data folder has none. It wins over a `SHIP_HOME` that was already set and over the Linux
+  [portable mode](#portable-mode-linux-desktop), `--data-dir` included. libultraship reads `SHIP_HOME` on Windows too since this support.
 - `RECOMPLAUNCHER=1`: the game never checks for updates or offers one, since the launcher installs the releases.
 - `--game=<path>` or `--game <path>`: ROM to extract when the archive is missing or out of date. Use an absolute path with
   the AppImage, whose `AppRun` changes the working directory.
@@ -177,10 +178,14 @@ Source parity: the original has no launcher or data folder. No game rule, save c
 [deviations](deviations.md) 5.11. Unit tests: `cmake --build <build> --target run_launcher_support_tests`.
 
 Checked on 2026-12-26 on a desktop Linux, offscreen, with the files laid out as in the unpacked AppImage and the
-launcher's variables set by hand: `--prepare` with the original game, a truncated Remix ROM, no ROM path, the right ROM and
-a second run; a VS match with every file written in the launcher's folder and none elsewhere; a mod mounted from its
-`mods/`; no request to the release API. The control without the variables did make that request, kept its usual paths and
-drew the same frame. Not run: the launcher itself, a packaged AppImage, Windows and macOS.
+launcher's variables set by hand: `--prepare` with the original game, a truncated Remix ROM, no ROM path, the right ROM
+and a second run; a VS match with every file written in the launcher's folder and none elsewhere; a mod mounted from its
+`mods/`; no request to the release API. The control without the variables did make that request, kept its usual paths
+and drew the same frame. After the portable mode was merged with this support, the packaged AppImage was run the same
+way, offscreen, in a VS match with a C mod: with the launcher's variables, with them plus `--data-dir` (its folder
+stayed empty), with the portable folder, and with none of them. Each run kept its files in its own folder, ran the mod
+and drew the same frame. A development build with the same mod in both `mods/` folders mounted only the launcher's copy.
+An error with `--prepare` opens no message box. Not run: the launcher itself, Windows and macOS.
 
 ## Portable mode (Linux desktop)
 
@@ -190,16 +195,20 @@ extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The 
 `port/portable_mode.{h,cpp}` resolves the folder once, at the start of `main` and before the log opens, and exports it as
 `SHIP_HOME`, which libultraship already reads for every data path. The first match applies:
 
-1. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included. `--data-dir` is ignored and the log says so.
-2. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A leading `~/` is the user's home. A relative
+1. `RECOMPLAUNCHER_DATA`, the folder of [RecompLauncher](#recomplauncher-desktop): the portable mode stays off, even with
+   `--data-dir` or the folder next to the AppImage.
+2. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included.
+3. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A leading `~/` is the user's home. A relative
    path starts from the directory the game was called from. AppRun changes the working directory, so it passes the
    original one in `SSB64_LAUNCH_DIR`; the AppImage runtime sets `$OWD` only when it mounts with FUSE. When that
    directory is unknown (it was deleted, for example), a relative path stops the launch and an absolute one still works.
    `..` after a link is the parent of the folder the link points to, as in the shell's `mkdir`; after a missing folder it
    stops the launch.
-3. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
+4. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
    A link to a missing folder counts as present, so an unplugged drive stops the launch.
-4. The usual data folder.
+5. The usual data folder.
+
+In the first two cases `--data-dir` is ignored and the log says so.
 
 While the mode is on, `SSB64_PORTABLE_HOME` repeats `SHIP_HOME`. A process that starts with both equal was opened by a
 portable game (through its file manager, for example), so it drops them and resolves its own folder. The updater restarts
