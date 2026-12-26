@@ -129,6 +129,19 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 - Runs natively on **macOS (Apple Silicon), Linux, Windows, Android, Nintendo Switch and PlayStation 5**
 - First-run ROM-extraction wizard, built-in update checker/downloader, and Discord Rich Presence
 
+## RecompLauncher (Windows, Linux, macOS)
+
+[RecompLauncher](https://recomplauncher.com/game/battleship-remix) asks for your Smash Remix 2.0.1 ROM once, extracts the
+game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
+(`recompdata`), and the launcher installs the updates instead of the game.
+
+A copy played in the launcher before this support kept its files elsewhere, and they are not moved for you. To bring them,
+close the game and copy `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` into `recompdata`. They are in the game's
+folder on Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/`
+on macOS.
+
+Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
+
 ## About the BattleShip port
 
 BattleShip, the port this fork builds on, was created by [JRickey](https://github.com/JRickey). From its author:

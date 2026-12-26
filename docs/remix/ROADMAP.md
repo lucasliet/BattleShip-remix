@@ -359,6 +359,8 @@ Not part of the Remix port itself; recorded here so the plan matches what ships.
 - [x] Hardware validation of the Switch zip update and of the macOS in-place update on a real install: validated by the owner (2026-11-15).
 - [x] Asset recipe: the Torch revision is pinned in `tools/torch_extract_rev.txt`, so unrelated Torch commits do not force a re-extraction; the Switch error screen tells a missing `.recipe` from a mismatch.
 - [x] Logs hold only the last run (`ssb64.log`, `logs/BattleShip-Remix.log`, PS5 `boot.txt`).
+- [ ] RecompLauncher support: `recomplauncher.json`, `--prepare`, `--game` and the launcher's data folder. See
+  "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
 - [x] Bug reports go through `.github/ISSUE_TEMPLATE/bug_report.yml`.
 
 ### M13. Toggle parity audit against the asm (opened 2026-11-14)
