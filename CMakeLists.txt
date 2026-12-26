@@ -1763,3 +1763,6 @@ add_subdirectory(tests/mods)
 
 # Headless unit tests of the portable folder (tests/portable_mode): cmake --build <build> --target run_portable_mode_tests
 add_subdirectory(tests/portable_mode)
+
+# Headless unit tests of the launcher support (tests/launcher_support): cmake --build <build> --target run_launcher_support_tests
+add_subdirectory(tests/launcher_support)

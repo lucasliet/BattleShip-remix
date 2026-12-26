@@ -1,5 +1,6 @@
 #include "first_run.h"
 #include "app_paths.h"
+#include "launcher_support.h"
 #include "native_dialog.h"
 #include "port_log.h"
 
@@ -37,15 +38,18 @@ namespace fs = std::filesystem;
 static constexpr const char* kRegion  = "remix";
 static constexpr const char* kRomBase = "baserom.remix";
 static constexpr const char* kRomDesc = "Smash Remix 2.0.1 ROM";
+static constexpr const char* kRomInternalName = "SMASH REMIX";
 #elif defined(REGION_JP)
 static constexpr const char* kRegion  = "jp";
 static constexpr const char* kRomBase = "baserom.jp";
 static constexpr const char* kRomDesc = "Japanese (NALJ) \"Nintendo All-Star! "
                                         "Dairantou Smash Brothers\" ROM";
+static constexpr const char* kRomInternalName = "";
 #else
 static constexpr const char* kRegion  = "us";
 static constexpr const char* kRomBase = "baserom.us";
 static constexpr const char* kRomDesc = "Super Smash Bros. NTSC-U v1.0 ROM";
+static constexpr const char* kRomInternalName = "SMASH BROTHERS";
 #endif
 
 namespace ssb64 {
@@ -392,6 +396,15 @@ std::string FindBaseRom() {
     return found;
 }
 
+/**
+ * Prints one line for the launcher and flushes it, since stdout is a pipe there.
+ * @param line UTF-8 text without the line break.
+ */
+void PrintPrepareLine(const std::string& line) {
+    std::printf("%s\n", line.c_str());
+    std::fflush(stdout);
+}
+
 void DrawWizardFrame(const std::function<void()>& drawContents) {
     auto context = Ship::Context::GetInstance();
     auto window = context->GetWindow();
@@ -590,6 +603,40 @@ ExtractionResult ExtractAssetsIfNeeded(const std::string& target_o2r_path, bool 
 
     port_log("first_run: extracted %s -> %s\n", SSB64_O2R_NAME, targetPath.string().c_str());
     return { true, targetPath.string(), {}, logPath };
+}
+
+bool IsGameArchiveCurrent(const std::string& target_o2r_path) {
+    std::error_code ec;
+    return fs::exists(target_o2r_path, ec) && ReadRecipeSidecar(target_o2r_path) == SSB64_ASSET_RECIPE_HASH;
+}
+
+int RunPrepareCommand(const std::string& romPath) {
+    const std::string target = Ship::Context::GetPathRelativeToAppDirectory(SSB64_O2R_NAME);
+    if (IsGameArchiveCurrent(target)) {
+        PrintPrepareLine("progress 1 Already built");
+        return 0;
+    }
+    const std::string rom = romPath.empty() ? FindBaseRom() : romPath;
+    if (rom.empty()) {
+        PrintPrepareLine(std::string("No ROM found. Pass your ") + kRomDesc + " with --game=<path>.");
+        return 1;
+    }
+    if (const auto reason = describeWrongRom(rom, kRomInternalName)) {
+        port_log("first_run: --prepare refused %s: %s\n", rom.c_str(), reason->c_str());
+        PrintPrepareLine("wrong-input game " + *reason);
+        return 1;
+    }
+
+    PrintPrepareLine("progress 0.1 Extracting the game files from your ROM");
+    const ExtractionResult result = ExtractAssetsIfNeeded(target, /*silent=*/true, rom);
+    /* A failed re-extraction reports success and keeps the old archive, so the recipe decides here. */
+    if (IsGameArchiveCurrent(target)) {
+        PrintPrepareLine("progress 1 Ready to play");
+        return 0;
+    }
+    PrintPrepareLine("The game files could not be extracted from your ROM. " + result.error);
+    PrintPrepareLine(std::string("Check that it is an unmodified ") + kRomDesc + ". Details: " + result.logPath);
+    return 1;
 }
 
 bool RunFirstRunWizard(const std::string& target_o2r_path) {

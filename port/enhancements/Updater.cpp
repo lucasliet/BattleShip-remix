@@ -1,5 +1,6 @@
 #include "enhancements.h"
 
+#include "launcher_support.h"
 #include "port_log.h"
 #include "portable_mode.h"
 
@@ -358,6 +359,7 @@ void SwapBundleAndRelaunch(const std::string& bundle) {
 } // namespace
 
 void CheckForUpdatesAsync(bool force) {
+    if (isRunByRecompLauncher()) return;
     // Check our atomic flags (no locks required)
     if (s_isCheckingForUpdates.load() || s_isDownloading.load()) return;
     if (!force && s_updateChecked.load()) return;

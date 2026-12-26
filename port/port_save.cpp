@@ -20,7 +20,7 @@
 //             Linux    $XDG_DATA_HOME/BattleShip/  (or ~/.local/share/...)
 //             Windows  %APPDATA%\BattleShip\
 //         * NON_PORTABLE=OFF                                → cwd (portable)
-//         * SHIP_HOME=<dir>                                 → that dir wins on macOS/Linux
+//         * SHIP_HOME=<dir>                                 → that dir wins on desktop
 //   3. SDL_GetPrefPath fallback                              — only if Ship::Context
 //                                                             hasn't been constructed yet
 //                                                             (shouldn't happen — SRAM

@@ -37,6 +37,10 @@
 #include <ship/resource/ResourceType.h>
 
 #include "app_paths.h"
+#if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
+#define PORT_LAUNCHER_SUPPORT 1
+#include "launcher_support.h"
+#endif
 #if defined(__linux__) && !defined(__ANDROID__) && !defined(__PS5__)
 #define PORT_PORTABLE_MODE 1
 #include "portable_mode.h"
@@ -499,9 +503,25 @@ static LONG WINAPI portWindowsCrashFilter(EXCEPTION_POINTERS* info)
 #endif
 
 static std::shared_ptr<Ship::Context> sContext;
+#ifdef PORT_LAUNCHER_SUPPORT
+/* ROM given with --game, empty when absent. */
+static std::string sGameRomPath;
+#endif
 
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
+
+/**
+ * Tells whether mods and the .tcc/ runtime are also looked up in the data folder.
+ * @return true on Linux, and on any desktop when a launcher chose the data folder.
+ */
+static bool SearchesDataDirForMods() {
+#ifdef PORT_LAUNCHER_SUPPORT
+	return ssb64::mods::kSearchesDataDir || ssb64::launcherDataDirectory().has_value();
+#else
+	return ssb64::mods::kSearchesDataDir;
+#endif
+}
 
 /**
  * Lists the mods/ folders of this platform.
@@ -520,7 +540,7 @@ static std::vector<std::filesystem::path> ModSearchRoots() {
 	std::error_code rootEc;
 	const fs::path bundleDir = ssb64::RealAppBundlePath();
 	const fs::path dataDir = fs::absolute(Ship::Context::GetAppDirectoryPath(), rootEc);
-	return ssb64::mods::modRoots(ssb64::mods::kSearchesDataDir ? dataDir : bundleDir, bundleDir);
+	return ssb64::mods::modRoots(SearchesDataDirForMods() ? dataDir : bundleDir, bundleDir);
 #endif
 }
 
@@ -1073,7 +1093,7 @@ static int PortInitImpl(int argc, char* argv[]) {
 		// silent=true: any failure during this auto-attempt should land in
 		// the wizard's status text, not a native popup that races the
 		// ImGui modal.
-		ssb64::ExtractAssetsIfNeeded(targetO2r, /*silent=*/true);
+		ssb64::ExtractAssetsIfNeeded(targetO2r, /*silent=*/true, sGameRomPath);
 		std::error_code ec;
 		// noexcept exists / PortLocateFile rather than the throwing LUS
 		// form — issue #58.
@@ -1193,7 +1213,7 @@ static int PortInitImpl(int argc, char* argv[]) {
 		};
 		/* The AppImage ships .tcc/ next to the executable; a copy in the data folder wins. */
 		const std::string locatedTcc =
-			ssb64::mods::kSearchesDataDir ? ssb64::LocateExistingFile(".tcc") : std::string();
+			ssb64::SearchesDataDirForMods() ? ssb64::LocateExistingFile(".tcc") : std::string();
 		const std::string tccDir =
 			locatedTcc.empty() ? Ship::Context::GetPathRelativeToAppDirectory(".tcc") : locatedTcc;
 		std::vector<std::string> includePaths = {
@@ -1481,6 +1501,28 @@ FirstUseWork portReadFirstUseWork() {
 	return work;
 }
 
+#ifdef PORT_LAUNCHER_SUPPORT
+/**
+ * Runs --prepare: extracts the game archive and exits before any window or audio device opens.
+ * @param romPath ROM given with --game, or empty.
+ * @return Process exit code.
+ */
+int PortPrepareAssets(const std::string& romPath) {
+	int exitCode = 1;
+	try {
+		if (std::getenv("SHIP_HOME") == nullptr) {
+			/* The data folder comes from the Context's name, and no Context exists here. */
+			ssb64::exportShipHome(Ship::Context::GetAppDirectoryPath(SSB64_APP_NAME));
+		}
+		exitCode = ssb64::RunPrepareCommand(romPath);
+	} catch (const std::exception& e) {
+		std::printf("The game files could not be extracted: %s\n", e.what());
+	}
+	port_log_close();
+	return exitCode;
+}
+#endif
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1491,14 +1533,27 @@ int main(int argc, char* argv[]) {
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	const bool utf8_narrow_strings = port_use_utf8_narrow_strings();
 #endif
+#ifdef PORT_LAUNCHER_SUPPORT
+	std::optional<std::filesystem::path> launcherLogs;
+	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
+	ssb64::LauncherOptions launcherOptions;
 #ifdef PORT_PORTABLE_MODE
 	std::optional<std::filesystem::path> portableHome;
-	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
+#endif
 	try {
-		portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
+		launcherOptions = ssb64::parseLauncherOptions(arguments);
+		sGameRomPath = launcherOptions.romPath;
+		launcherLogs = ssb64::enableLauncherHome();
+#ifdef PORT_PORTABLE_MODE
+		if (!launcherLogs) {
+			portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
+		}
+#endif
 	} catch (const std::exception& e) {
 		std::fprintf(stderr, "%s: %s\n", SSB64_APP_NAME, e.what());
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SSB64_APP_NAME, e.what(), nullptr);
+		if (std::find(arguments.begin(), arguments.end(), "--prepare") == arguments.end()) {
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SSB64_APP_NAME, e.what(), nullptr);
+		}
 		return 1;
 	}
 #endif
@@ -1523,6 +1578,11 @@ int main(int argc, char* argv[]) {
 		/* No SDL pref path on the PS5 title; /app0 (the cwd) is read-only. */
 		logPath = Ship::PS5::GetDataDirectory() + "/ssb64.log";
 #else
+#ifdef PORT_LAUNCHER_SUPPORT
+		if (launcherLogs) {
+			logPath = (*launcherLogs / "ssb64.log").string();
+		} else
+#endif
 #ifdef PORT_PORTABLE_MODE
 		if (portableHome) {
 			logPath = (*portableHome / "ssb64.log").string();
@@ -1553,6 +1613,14 @@ int main(int argc, char* argv[]) {
 	}
 	PS5_BOOT_TRACE("log opened");
 	port_log("SSB64: main entered\n");
+#ifdef PORT_LAUNCHER_SUPPORT
+	if (launcherLogs) {
+		port_log("SSB64: started by a launcher, data folder %s\n", std::getenv("SHIP_HOME"));
+	}
+	if (launcherOptions.prepare) {
+		return PortPrepareAssets(launcherOptions.romPath);
+	}
+#endif
 #ifdef PORT_PORTABLE_MODE
 	if (portableHome) {
 		port_log("SSB64: portable mode, data folder %s\n", portableHome->c_str());

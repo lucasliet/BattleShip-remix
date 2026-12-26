@@ -493,7 +493,8 @@ Per item:
 The original has no counterpart: Remix writes its blocks to the cartridge's SRAM (`SRAM.asm` `save_`, `load_`) and has no
 data folder, settings file or runtime mods. The port keeps the SRAM image in `ssb64_save.bin`. The Linux portable mode only
 changes the folder that file and the other host files live in, never their content or when the game writes them. Contract:
-"Portable mode" in [build_and_roms](build_and_roms.md). C mods can change the game by design and none ships with it; their
+"Portable mode" in [build_and_roms](build_and_roms.md). A launcher that sets `RECOMPLAUNCHER_DATA` changes the same folder and
+nothing else in the game ("RecompLauncher" there). C mods can change the game by design and none ships with it; their
 search in the AppImage is described in [appimage_code_mods](../bugs/appimage_code_mods_2026-12-24.md).
 
 ## 6. Tests

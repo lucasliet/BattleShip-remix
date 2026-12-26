@@ -14,6 +14,7 @@
 #include "remix/remix_toggle_tips.h"
 #include "remix/remix_symbols.h"
 #include "PortMenu.h"
+#include "../launcher_support.h"
 #include "../port_log.h"
 #include "../android_touch_overlay.h"
 
@@ -2031,8 +2032,9 @@ void PortMenu::AddMenuMods() {
             if (s_modList.empty()) {
                 ImGui::TextWrapped("No mods found. Drop a mod folder or .o2r into the %s, then "
                                    "press Rescan (or restart).",
-                                   ssb64::mods::kSearchesDataDir ? "folder that Open Mods Folder shows"
-                                                                 : "mods/ folder next to the executable");
+                                   ssb64::mods::kSearchesDataDir || ssb64::launcherDataDirectory()
+                                       ? "folder that Open Mods Folder shows"
+                                       : "mods/ folder next to the executable");
                 return;
             }
 
@@ -2168,6 +2170,10 @@ void PortMenu::AddMenuAbout() {
     ssb64::enhancements::CheckForUpdatesAsync(false);
 
     AddWidget(path, "Updates", WIDGET_SEPARATOR_TEXT);
+    if (ssb64::isRunByRecompLauncher()) {
+        AddWidget(path, "RecompLauncher installs the updates of this copy.", WIDGET_TEXT);
+        return;
+    }
 
     // 1. "Checking for updates..." Text
     AddWidget(path, "Checking for updates...", WIDGET_TEXT)

@@ -20,6 +20,21 @@ struct ExtractionResult {
 ExtractionResult ExtractAssetsIfNeeded(const std::string& target_o2r_path, bool silent = false,
                                        const std::string& romOverridePath = {});
 
+/**
+ * Tells whether the archive exists and was extracted by the asset pipeline this binary needs.
+ * @param target_o2r_path Path of the archive.
+ * @return true when no extraction is needed.
+ */
+bool IsGameArchiveCurrent(const std::string& target_o2r_path);
+
+/**
+ * Extracts the archive without a window, for launchers (--prepare). Prints "progress <0..1> <text>" lines, and
+ * "wrong-input game <reason>" when the ROM is not the one the build needs. Needs SHIP_HOME set.
+ * @param romPath ROM to extract, or empty to look for it in the usual folders.
+ * @return Process exit code: 0 when the archive is ready.
+ */
+int RunPrepareCommand(const std::string& romPath);
+
 /* Drive an ImGui first-run wizard until either:
  *   - the user provides a ROM and extraction succeeds (returns true,
  *     target_o2r_path now exists), or

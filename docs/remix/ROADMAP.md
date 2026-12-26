@@ -360,6 +360,8 @@ Not part of the Remix port itself; recorded here so the plan matches what ships.
 - [x] Asset recipe: the Torch revision is pinned in `tools/torch_extract_rev.txt`, so unrelated Torch commits do not force a re-extraction; the Switch error screen tells a missing `.recipe` from a mismatch.
 - [x] Logs hold only the last run (`ssb64.log`, `logs/BattleShip-Remix.log`, PS5 `boot.txt`).
 - [x] Portable mode on Linux (#27): the data folder can sit next to the AppImage. See "Portable mode" in `build_and_roms.md`.
+- [ ] RecompLauncher support: `recomplauncher.json`, `--prepare`, `--game` and the launcher's data folder. See
+  "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
 - [x] C mods load in the Linux AppImage. See [appimage_code_mods](../bugs/appimage_code_mods_2026-12-24.md).
 - [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
 - [x] Bug reports go through `.github/ISSUE_TEMPLATE/bug_report.yml`.
