@@ -2,6 +2,10 @@
   <img src="assets/SmashRemix.png" alt="Smash Remix" width="720">
 </p>
 
+<p align="center">
+  <a href="https://recomplauncher.com/game/battleship-remix"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
 # BattleShip-Remix
 
 > [!WARNING]
@@ -146,6 +150,19 @@ The `SHIP_HOME` environment variable, when set, wins over both, and `--data-dir`
 for you: to bring an existing save and settings, close the game and copy the contents of
 `~/.local/share/BattleShip-Remix/` into the new folder. Remove the folder or the flag to go back to the default. The
 game refuses to start when it cannot write to the folder. The in-game updater keeps the mode.
+
+## RecompLauncher (Windows, Linux, macOS)
+
+[RecompLauncher](https://recomplauncher.com/game/battleship-remix) asks for your Smash Remix 2.0.1 ROM once, extracts the
+game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
+(`recompdata`), and the launcher installs the updates instead of the game.
+
+A copy played in the launcher before this support kept its files elsewhere, and they are not moved for you. To bring them,
+close the game and copy `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` into `recompdata`. They are in the game's
+folder on Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/`
+on macOS.
+
+Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
 
 ## About the BattleShip port
 

@@ -17,6 +17,10 @@
   `--data-dir <folder>`, and the save, settings, logs, texture packs and mods stay there. Without them nothing changes. See
   "Portable mode" in the README (issue #27).
 - **C mods load in the Linux AppImage.** Mods in the folder that **Open Mods Folder** opens were ignored.
+- **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
+  installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
+  already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
+  "RecompLauncher" in the README.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
