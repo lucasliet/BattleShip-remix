@@ -13,6 +13,10 @@
 - **The Android touch controls can be resized.** Open the menu and go to Settings > Input Mappings > Touch Controls Size,
   from 50% to 150%. Large sizes stop growing where the buttons would overlap (issue #29).
 - **The Android touch stick moved to the bottom-left corner**, and stays there when the controls are made smaller.
+- **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
+  installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
+  already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
+  "RecompLauncher" in the README.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
