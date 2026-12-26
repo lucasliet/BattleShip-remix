@@ -15,6 +15,8 @@ final class TouchControlsScale {
     static final int START_DIAMETER_DP = 70;
     static final int SHOULDER_DIAMETER_DP = 90;
     static final int SHOULDER_MARGIN_TOP_DP = 24;
+    /** Distance in dp, at 100%, from the stick centre to the left and to the bottom edge. */
+    static final int STICK_CENTER_MARGIN_DP = 130;
 
     /** Width in dp, at 100%, from the screen centre to the edge that Start (half of it) and B with its margin need. */
     static final int HALF_WIDTH_DP = START_DIAMETER_DP / 2 + B_MARGIN_END_DP + B_DIAMETER_DP;
@@ -52,5 +54,18 @@ final class TouchControlsScale {
      */
     static int scaledPx(float dp, int percent, float density) {
         return Math.round(dp * density * percent / 100f);
+    }
+
+    /**
+     * Places the stick centre near an edge. The distance follows the size, so a smaller stick stays in the corner, and
+     * never passes the middle of a small overlay.
+     *
+     * @param lengthPx overlay length in pixels along the axis
+     * @param percent size of the controls in percent
+     * @param density display density
+     * @return distance in pixels from the edge to the stick centre
+     */
+    static float stickCenterMarginPx(int lengthPx, int percent, float density) {
+        return Math.min(scaledPx(STICK_CENTER_MARGIN_DP, percent, density), lengthPx / 2f);
     }
 }

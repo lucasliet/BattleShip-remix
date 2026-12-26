@@ -28,7 +28,8 @@ import java.util.List;
  * On-screen touch controls for the SSB64 port.
  *
  * Layout (landscape):
- *   - Left half: fixed-anchor virtual analog stick ({@link AnalogStickView}).
+ *   - Bottom-left corner: fixed-anchor virtual analog stick ({@link AnalogStickView}),
+ *     which takes touches from the whole left half.
  *   - Right half: face-button cluster.
  *   - Top corners: shoulder/trigger buttons (Z, R) and the menu hamburger.
  *
@@ -302,11 +303,9 @@ public final class TouchOverlay {
         Context ctx = gameplayLayer.getContext();
         int maxEdgeHeightPx = dp(ctx, 200);
         int edgeWidthPx = dp(ctx, 48);
-        int leftTop = Math.max(0, (h - maxEdgeHeightPx) / 2);
-        int leftBottom = Math.min(h, leftTop + maxEdgeHeightPx);
-        Rect leftEdge = new Rect(0, leftTop, Math.min(w, edgeWidthPx), leftBottom);
-        int rightTop = Math.max(0, h - maxEdgeHeightPx);
-        Rect rightEdge = new Rect(Math.max(0, w - edgeWidthPx), rightTop, w, h);
+        int edgeTop = Math.max(0, h - maxEdgeHeightPx);
+        Rect leftEdge = new Rect(0, edgeTop, Math.min(w, edgeWidthPx), h);
+        Rect rightEdge = new Rect(Math.max(0, w - edgeWidthPx), edgeTop, w, h);
         gameplayLayer.setSystemGestureExclusionRects(Arrays.asList(leftEdge, rightEdge));
     }
 

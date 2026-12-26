@@ -8,9 +8,10 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * Fixed-anchor virtual analog stick. The ring stays in the same place inside
- * its hosting region; touch delta from that anchor sets
- * SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes return to centered.
+ * Fixed-anchor virtual analog stick. The ring stays in the bottom-left corner of
+ * its hosting region, at a distance that follows the size of the controls; touch
+ * delta from that anchor sets SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes
+ * return to centered.
  */
 public final class AnalogStickView extends View {
 
@@ -18,6 +19,8 @@ public final class AnalogStickView extends View {
     private static final int SDL_AXIS_LEFTX = 0;
     private static final int SDL_AXIS_LEFTY = 1;
 
+    /** Size of the controls in percent. */
+    private int mScalePercent;
     /** Pixels of drag distance that map to full deflection on the SDL axis. */
     private int mDeflectionPx;
 
@@ -52,37 +55,24 @@ public final class AnalogStickView extends View {
     }
 
     /**
-     * Resizes the ring, the thumb and the drag distance of full deflection.
+     * Resizes the ring, the thumb and the drag distance of full deflection, and moves the anchor to match.
      *
      * @param percent size of the controls in percent
      */
     void setScalePercent(int percent) {
         float density = getResources().getDisplayMetrics().density;
+        mScalePercent = percent;
         mDeflectionPx = TouchControlsScale.scaledPx(80f, percent, density);
         mRingPx       = TouchControlsScale.scaledPx(70f, percent, density);
         mThumbPx      = TouchControlsScale.scaledPx(34f, percent, density);
+        placeAnchor();
         invalidate();
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (w <= 0 || h <= 0) {
-            return;
-        }
-
-        if (mAnchorInitialized && oldw > 0 && oldh > 0) {
-            mAnchorX = Math.max(0f, Math.min(w, mAnchorX * w / oldw));
-            mAnchorY = Math.max(0f, Math.min(h, mAnchorY * h / oldh));
-        } else {
-            mAnchorX = w * 0.5f;
-            mAnchorY = h * 0.5f;
-            mAnchorInitialized = true;
-        }
-
-        if (mActivePointerId < 0) {
-            centerThumb();
-        }
+        placeAnchor();
         invalidate();
     }
 
@@ -105,7 +95,9 @@ public final class AnalogStickView extends View {
                     return true;
                 }
                 int idx = ev.getActionIndex();
-                ensureAnchor();
+                if (!mAnchorInitialized) {
+                    return false;
+                }
                 mActivePointerId = ev.getPointerId(idx);
                 updateTouch(ev.getX(idx), ev.getY(idx));
                 invalidate();
@@ -144,16 +136,20 @@ public final class AnalogStickView extends View {
         }
     }
 
-    private void ensureAnchor() {
-        if (mAnchorInitialized) {
-            return;
-        }
+    /** Puts the anchor in the bottom-left corner for the current view and control sizes. */
+    private void placeAnchor() {
         int w = getWidth();
         int h = getHeight();
-        mAnchorX = w > 0 ? w * 0.5f : 0f;
-        mAnchorY = h > 0 ? h * 0.5f : 0f;
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        mAnchorX = TouchControlsScale.stickCenterMarginPx(w, mScalePercent, density);
+        mAnchorY = h - TouchControlsScale.stickCenterMarginPx(h, mScalePercent, density);
         mAnchorInitialized = true;
-        centerThumb();
+        if (mActivePointerId < 0) {
+            centerThumb();
+        }
     }
 
     private void updateTouch(float x, float y) {

@@ -83,6 +83,27 @@ public final class TouchControlsScaleTest {
         assertEquals(180, half, "120 dp at 50%");
     }
 
+    private static void shouldKeepStickInCorner_whenSizeShrinks() {
+        // Given
+        int heightPx = 1080;
+
+        // When
+        float full = TouchControlsScale.stickCenterMarginPx(heightPx, 100, 3f);
+        float half = TouchControlsScale.stickCenterMarginPx(heightPx, 50, 3f);
+
+        // Then
+        assertEquals(390, Math.round(full), "130 dp at 100%");
+        assertEquals(195, Math.round(half), "130 dp at 50%");
+    }
+
+    private static void shouldStopStickAtTheMiddle_whenOverlayIsSmall() {
+        // When
+        float result = TouchControlsScale.stickCenterMarginPx(300, 150, 3f);
+
+        // Then
+        assertEquals(150, Math.round(result), "300 px overlay");
+    }
+
     private static void run(String name, Runnable test) {
         test.run();
         sTestsRun++;
@@ -100,6 +121,10 @@ public final class TouchControlsScaleTest {
         run("shouldKeepRequestedSize_whenOverlayHasNoLayoutYet",
                 TouchControlsScaleTest::shouldKeepRequestedSize_whenOverlayHasNoLayoutYet);
         run("shouldScalePixels", TouchControlsScaleTest::shouldScalePixels);
+        run("shouldKeepStickInCorner_whenSizeShrinks",
+                TouchControlsScaleTest::shouldKeepStickInCorner_whenSizeShrinks);
+        run("shouldStopStickAtTheMiddle_whenOverlayIsSmall",
+                TouchControlsScaleTest::shouldStopStickAtTheMiddle_whenOverlayIsSmall);
         System.out.println("All " + sTestsRun + " tests passed.");
     }
 }
