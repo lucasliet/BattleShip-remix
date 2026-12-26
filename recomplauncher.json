@@ -1,0 +1,39 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "BattleShip Remix",
+  "repo": "lucasliet/BattleShip-remix",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Smash Remix 2.0.1 ROM (.z64, .n64 or .v64), not zipped",
+      "help": "Make it from your own Super Smash Bros. (USA) ROM with the patcher at smashremix.net/patcher.",
+      "formats": [{ "type": "file", "extensions": ["z64", "n64", "v64"] }],
+      "check": { "ids": ["NALE"] },
+      "dumps": [{ "name": "Smash Remix 2.0.1", "size": 65536000, "crc32": "0ced62d7" }]
+    }
+  ],
+  "start": {
+    "program": ["BattleShip-Remix.exe", "BattleShip-Remix-x86_64.AppImage", "BattleShip-Remix.app"],
+    "opens": "game"
+  },
+  "prepare": {
+    "program": ["BattleShip-Remix.exe", "BattleShip-Remix-x86_64.AppImage", "BattleShip-Remix.app"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Game files from your ROM",
+    "done": ["{data}/BattleShip-Remix.o2r"]
+  },
+  "saves": ["{data}/ssb64_save.bin", "{data}/BattleShip.cfg.json"],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }],
+    "mods": [{ "path": "{data}/mods" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "help": "Texture packs and mods go here.", "open": "mods" }
+  ],
+  "handles_discord_presence": true,
+  "system": {
+    "linux": { "glibc": "2.35" }
+  }
+}
