@@ -6,6 +6,7 @@ This directory documents significant bugs encountered during the port, their sym
 
 | Date | Slug | Summary |
 |------|------|---------|
+| 2026-12-26 | [subcon_unused_material_token](subcon_unused_material_token_2026-12-26.md) | Not a bug: Subcon logs an invalid token once per frame for a material that is never drawn (#26 log) |
 | 2026-12-24 | [pause_reset_legend_icons](pause_reset_legend_icons_2026-12-24.md) | Pause legends: the icons stayed on screen for a moment after A+B+Z+R, and the texts were missing from the second pause of a match on, because the unpause ejected their layer; they also vanished before the icons at the unpause |
 | 2026-12-24 | [windows_pause_crash](windows_pause_crash_2026-12-24.md) | **OPEN, not reproduced** #28 Crash on every pause on one Windows machine: the published port.17 binary pauses under Wine in every mode tried; waiting for the log and dump |
 | 2026-12-22 | [coop_css_closed_slots](coop_css_closed_slots_2026-12-22.md) | Buttons of the closed slots 3 and 4 still opened them on the co-op and 12-Character Battle character selects, with "Mario" announced for the empty slot |
