@@ -149,6 +149,38 @@ body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (
 Checked on 2026-11-06 with `SHIP_HOME` pointing at an empty folder that held only `baserom.remix.z64` and `f3d.o2r`: the
 game extracted a 59 MB `BattleShip-Remix.o2r` and booted to the Remix splash (`first_run: extracted BattleShip-Remix.o2r`).
 
+## RecompLauncher (desktop)
+
+A port-only extension for [RecompLauncher](https://github.com/elripalda/RecompLauncher), which reads `recomplauncher.json`
+(its guide is `docs/DEVELOPERS.md` there). `scripts/package-linux.sh`, `scripts/package-windows.ps1` and
+`scripts/package-macos.sh` ship the file in the Remix packages: at the AppDir root, next to the `.exe`, and next to the
+`.app` in the zip. The code is in `port/launcher_support.{h,cpp}`:
+
+- `RECOMPLAUNCHER_DATA=<folder>`: becomes `SHIP_HOME`, so every data path moves there, `ssb64.log` goes to its `logs/`, and
+  C mods are searched in its `mods/` instead of next to the executable. `.tcc/` still comes from the executable's folder when
+  the data folder has none. It wins over a `SHIP_HOME` that was already set. libultraship reads `SHIP_HOME` on Windows too since this support.
+- `RECOMPLAUNCHER=1`: the game never checks for updates or offers one, since the launcher installs the releases.
+- `--game=<path>` or `--game <path>`: ROM to extract when the archive is missing or out of date. Use an absolute path with
+  the AppImage, whose `AppRun` changes the working directory.
+- `--prepare`: extracts the archive without a window and exits. It prints `progress <0..1> <text>` lines. When the archive
+  already matches the asset recipe it does nothing and exits with 0. A ROM with another header is refused with
+  `wrong-input game <reason>`, which sends the player back to the file picker: the original game and the Remix share the
+  game code `NALE`, so the launcher's own check cannot tell them apart.
+
+Without the variables and the flags nothing changes. The `dumps` entry of the manifest holds the size and CRC32 of the ROM
+whose SHA-1 is listed in "Required ROMs". The manifest has no `settings`: the launcher's guide does not say how it writes
+nested JSON keys, which `BattleShip.cfg.json` uses. When a file of `saves` moves, change its entry in place and keep the
+order, because the launcher matches backups by position.
+
+Source parity: the original has no launcher or data folder. No game rule, save content or write timing changes; see
+[deviations](deviations.md) 5.11. Unit tests: `cmake --build <build> --target run_launcher_support_tests`.
+
+Checked on 2026-12-26 on a desktop Linux, offscreen, with the files laid out as in the unpacked AppImage and the
+launcher's variables set by hand: `--prepare` with the original game, a truncated Remix ROM, no ROM path, the right ROM and
+a second run; a VS match with every file written in the launcher's folder and none elsewhere; a mod mounted from its
+`mods/`; no request to the release API. The control without the variables did make that request, kept its usual paths and
+drew the same frame. Not run: the launcher itself, a packaged AppImage, Windows and macOS.
+
 ## Switch build (BattleShip and BattleShip-Remix)
 
 The console never reads a ROM: the `.nro` is compiled with devkitA64 and the `.o2r` and its `.recipe` come from the desktop build of the same release (the game refuses to start when the `.recipe` is missing or its hash differs from the one baked into the `.nro`).

@@ -37,6 +37,10 @@
 #include <ship/resource/ResourceType.h>
 
 #include "app_paths.h"
+#if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
+#define PORT_LAUNCHER_SUPPORT 1
+#include "launcher_support.h"
+#endif
 #include "bridge/audio_bridge.h"
 #include "bridge/framebuffer_capture.h"
 #include "enhancements/enhancements.h"
@@ -494,9 +498,28 @@ static LONG WINAPI portWindowsCrashFilter(EXCEPTION_POINTERS* info)
 #endif
 
 static std::shared_ptr<Ship::Context> sContext;
+#ifdef PORT_LAUNCHER_SUPPORT
+/* ROM given with --game, empty when absent. */
+static std::string sGameRomPath;
+#endif
 
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
+
+#ifndef BATTLESHIP_UWP
+/**
+ * Picks the mods/ folder of this launch.
+ * @return The launcher's folder when it chose one, else the folder next to the executable.
+ */
+static std::filesystem::path DesktopModsDir() {
+#ifdef PORT_LAUNCHER_SUPPORT
+	if (const auto launcherDir = ssb64::launcherDataDirectory()) {
+		return std::filesystem::path(*launcherDir) / "mods";
+	}
+#endif
+	return std::filesystem::path(ssb64::RealAppBundlePath() + "/mods");
+}
+#endif
 
 /* Recursively walk mods/, mounting any folder that contains a
  * manifest.json or any .o2r/.otr/.zip file as a separate archive
@@ -528,7 +551,7 @@ void MountModsDir() {
 	                           ? usbMods
 	                           : fs::path(Ship::Context::GetAppDirectoryPath()) / "mods";
 #else
-	const fs::path modsDir(ssb64::RealAppBundlePath() + "/mods");
+	const fs::path modsDir = DesktopModsDir();
 #endif
 	std::error_code ec;
 	if (!fs::exists(modsDir, ec)) {
@@ -1062,7 +1085,7 @@ static int PortInitImpl(int argc, char* argv[]) {
 		// silent=true: any failure during this auto-attempt should land in
 		// the wizard's status text, not a native popup that races the
 		// ImGui modal.
-		ssb64::ExtractAssetsIfNeeded(targetO2r, /*silent=*/true);
+		ssb64::ExtractAssetsIfNeeded(targetO2r, /*silent=*/true, sGameRomPath);
 		std::error_code ec;
 		// noexcept exists / PortLocateFile rather than the throwing LUS
 		// form — issue #58.
@@ -1180,15 +1203,23 @@ static int PortInitImpl(int argc, char* argv[]) {
 			{ "NON_EQUIVALENT", "1" },
 			{ "AVOID_UB", "1" },
 		};
+		std::string tccDir = Ship::Context::GetPathRelativeToAppDirectory(".tcc");
+#ifdef PORT_LAUNCHER_SUPPORT
+		if (ssb64::launcherDataDirectory()) {
+			/* The launcher's folder holds the player's files; .tcc/ ships next to the executable. */
+			const std::string locatedTcc = ssb64::LocateExistingFile(".tcc");
+			if (!locatedTcc.empty()) tccDir = locatedTcc;
+		}
+#endif
 		std::vector<std::string> includePaths = {
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/tcc"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/winapi"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/sys"),
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/include/sec_api"),
+			tccDir + "/include",
+			tccDir + "/include/tcc",
+			tccDir + "/include/winapi",
+			tccDir + "/include/sys",
+			tccDir + "/include/sec_api",
 		};
 		std::vector<std::string> libraryPaths = {
-			Ship::Context::GetPathRelativeToAppDirectory(".tcc/lib"),
+			tccDir + "/lib",
 		};
 #ifdef _WIN32
 		std::vector<std::string> libraries = { "BattleShip.def", "tcc1" };
@@ -1465,6 +1496,28 @@ FirstUseWork portReadFirstUseWork() {
 	return work;
 }
 
+#ifdef PORT_LAUNCHER_SUPPORT
+/**
+ * Runs --prepare: extracts the game archive and exits before any window or audio device opens.
+ * @param romPath ROM given with --game, or empty.
+ * @return Process exit code.
+ */
+int PortPrepareAssets(const std::string& romPath) {
+	int exitCode = 1;
+	try {
+		if (std::getenv("SHIP_HOME") == nullptr) {
+			/* The data folder comes from the Context's name, and no Context exists here. */
+			ssb64::exportShipHome(Ship::Context::GetAppDirectoryPath(SSB64_APP_NAME));
+		}
+		exitCode = ssb64::RunPrepareCommand(romPath);
+	} catch (const std::exception& e) {
+		std::printf("The game files could not be extracted: %s\n", e.what());
+	}
+	port_log_close();
+	return exitCode;
+}
+#endif
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1474,6 +1527,22 @@ int main(int argc, char* argv[]) {
 #endif
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	const bool utf8_narrow_strings = port_use_utf8_narrow_strings();
+#endif
+#ifdef PORT_LAUNCHER_SUPPORT
+	std::optional<std::filesystem::path> launcherLogs;
+	const std::vector<std::string> arguments(argv + (argc > 0 ? 1 : 0), argv + argc);
+	ssb64::LauncherOptions launcherOptions;
+	try {
+		launcherOptions = ssb64::parseLauncherOptions(arguments);
+		sGameRomPath = launcherOptions.romPath;
+		launcherLogs = ssb64::enableLauncherHome();
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "%s: %s\n", SSB64_APP_NAME, e.what());
+		if (std::find(arguments.begin(), arguments.end(), "--prepare") == arguments.end()) {
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SSB64_APP_NAME, e.what(), nullptr);
+		}
+		return 1;
+	}
 #endif
 	/* Use an absolute path for ssb64.log so it lands in a predictable
 	 * place regardless of how the binary was launched (Finder / open /
@@ -1496,6 +1565,11 @@ int main(int argc, char* argv[]) {
 		/* No SDL pref path on the PS5 title; /app0 (the cwd) is read-only. */
 		logPath = Ship::PS5::GetDataDirectory() + "/ssb64.log";
 #else
+#ifdef PORT_LAUNCHER_SUPPORT
+		if (launcherLogs) {
+			logPath = (*launcherLogs / "ssb64.log").string();
+		} else
+#endif
 		if (char* p = SDL_GetPrefPath(NULL, "BattleShip")) {
 			logPath = std::string(p) + "ssb64.log";
 			SDL_free(p);
@@ -1521,6 +1595,14 @@ int main(int argc, char* argv[]) {
 	}
 	PS5_BOOT_TRACE("log opened");
 	port_log("SSB64: main entered\n");
+#ifdef PORT_LAUNCHER_SUPPORT
+	if (launcherLogs) {
+		port_log("SSB64: started by a launcher, data folder %s\n", std::getenv("SHIP_HOME"));
+	}
+	if (launcherOptions.prepare) {
+		return PortPrepareAssets(launcherOptions.romPath);
+	}
+#endif
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	if (!utf8_narrow_strings) {
 		port_log("SSB64: setlocale(LC_CTYPE, \".UTF-8\") failed; folders with accented names may not open\n");
