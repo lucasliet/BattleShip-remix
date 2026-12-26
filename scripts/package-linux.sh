@@ -14,6 +14,7 @@
 #     usr/share/BattleShip/gamecontrollerdb.txt — SDL controller mappings
 #     BattleShip.desktop                 — XDG desktop entry
 #     AppRun                             — entry-point shim
+#     recomplauncher.json                — launcher manifest (Remix only)
 #     BattleShip.png                     — application icon (256x256)
 #
 # Built with NON_PORTABLE=ON so saves and config land in
@@ -123,6 +124,9 @@ cp -r "$TCC_DIR" "$APPDIR/usr/bin/.tcc"
 cp "$F3D_O2R"    "$APPDIR/usr/share/$APP_NAME/f3d.o2r"
 cp "$ROOT/gamecontrollerdb.txt" "$APPDIR/usr/share/$APP_NAME/gamecontrollerdb.txt"
 cp "$ROOT/config.yml" "$APPDIR/usr/share/$APP_NAME/config.yml"
+if [[ "$VER" == "remix" ]]; then
+    cp "$ROOT/recomplauncher.json" "$APPDIR/recomplauncher.json"
+fi
 cp "$ROOT/yamls/$VER/"*.yml "$APPDIR/usr/share/$APP_NAME/yamls/$VER/"
 
 # Bundle the ESC menu fonts. Menu.cpp::FindMenuAssetPath walks up from
