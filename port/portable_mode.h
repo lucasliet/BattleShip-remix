@@ -29,12 +29,11 @@ struct PortableEnvironment {
 };
 
 /**
- * Reads the value of --data-dir <path> or --data-dir=<path>.
+ * Detects --data-dir so callers can report an ignored flag even when it has no value.
  * @param args Command line without the program name.
- * @return The value as typed, or nothing when the flag is absent.
- * @throws std::invalid_argument when the flag has no value.
+ * @return Whether a --data-dir argument is present.
  */
-std::optional<std::string> dataDirArgument(const std::vector<std::string>& args);
+bool hasDataDirArgument(const std::vector<std::string>& args);
 
 /**
  * Chooses the portable folder, without changing anything. A SHIP_HOME set by the player wins over --data-dir, which
@@ -42,7 +41,7 @@ std::optional<std::string> dataDirArgument(const std::vector<std::string>& args)
  * @param args Command line without the program name.
  * @param env Process state.
  * @return Absolute path of the folder, or nothing when the usual data folder applies.
- * @throws std::invalid_argument when --data-dir has no value.
+ * @throws std::invalid_argument when --data-dir applies and has no value.
  * @throws std::runtime_error when the folder --data-dir names cannot be determined.
  */
 std::optional<std::filesystem::path> resolvePortableHome(const std::vector<std::string>& args,

@@ -104,6 +104,8 @@ void testPlayerShipHomeWins() {
     env.shipHome = "/custom";
     CHECK(!resolvePortableHome({}, env));
     CHECK(!resolvePortableHome({ "--data-dir", "/other" }, env));
+    CHECK(!resolvePortableHome({ "--data-dir" }, env));
+    CHECK(!resolvePortableHome({ "--data-dir=" }, env));
 }
 
 void testFlagWinsOverFolder() {

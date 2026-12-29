@@ -1532,7 +1532,7 @@ int main(int argc, char* argv[]) {
 		sGameRomPath = launcherOptions.romPath;
 		launcherLogs = ssb64::enableLauncherHome();
 #ifdef PORT_PORTABLE_MODE
-		isDataDirRequested = ssb64::dataDirArgument(arguments).has_value();
+		isDataDirRequested = ssb64::hasDataDirArgument(arguments);
 		if (!launcherLogs) {
 			portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
 		}

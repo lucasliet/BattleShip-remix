@@ -208,17 +208,20 @@ extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The 
    A link to a missing folder counts as present, so an unplugged drive stops the launch.
 5. The usual data folder.
 
-In the first two cases `--data-dir` is ignored and the log says so.
+In the first two cases `--data-dir` is ignored even if the flag has no value, and the log says so.
 
 While the mode is on, `SSB64_PORTABLE_HOME` repeats `SHIP_HOME`. A process that starts with both equal was opened by a
 portable game (through its file manager, for example), so it drops them and resolves its own folder. The updater restarts
 the game with `--data-dir`, so the mode stays on.
 
-`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. A flag without a value or a folder that cannot be written stops
-the launch with a message, so the save never goes silently to another place. Data is never moved between folders.
+`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. When the game uses `--data-dir`, a flag without a value or a
+folder that cannot be written stops the launch with a message. Data is never moved between folders.
 
 Source parity: the original saves to the cartridge's SRAM and has no data folder. The mode changes no game rule, save content
 or write timing; see [deviations](deviations.md) 5.12.
+
+Issue #36: Linux `--prepare` completed with an explicit `SHIP_HOME` and a bare `--data-dir`, and with
+`RECOMPLAUNCHER_DATA` and `--data-dir=`. With neither override, the missing value still stopped the launch with a message.
 
 Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
 `HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM

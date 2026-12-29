@@ -1,5 +1,6 @@
 #include "portable_mode.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
 #include <system_error>
@@ -13,6 +14,7 @@ namespace ssb64 {
 namespace {
 
 constexpr const char* kDataDirFlag = "--data-dir";
+constexpr const char* kDataDirAssignment = "--data-dir=";
 constexpr const char* kShipHomeVariable = "SHIP_HOME";
 constexpr const char* kLaunchDirectoryVariable = "SSB64_LAUNCH_DIR";
 
@@ -82,10 +84,14 @@ fs::path absoluteFromLaunch(const std::string& typed, const PortableEnvironment&
     return resolveDotParts(env.launchDirectory / expanded);
 }
 
-} // namespace
-
+/**
+ * Reads the portable folder argument when it applies to this launch.
+ * @param args Command line without the program name.
+ * @return The folder as typed, or no value when the flag is absent.
+ * @throws std::invalid_argument when the flag has no value.
+ */
 std::optional<std::string> dataDirArgument(const std::vector<std::string>& args) {
-    const std::string prefix = std::string(kDataDirFlag) + "=";
+    const std::string prefix = kDataDirAssignment;
     for (size_t i = 0; i < args.size(); i++) {
         std::string value;
         if (args[i].rfind(prefix, 0) == 0) {
@@ -103,12 +109,19 @@ std::optional<std::string> dataDirArgument(const std::vector<std::string>& args)
     return std::nullopt;
 }
 
+} // namespace
+
+bool hasDataDirArgument(const std::vector<std::string>& args) {
+    return std::any_of(args.begin(), args.end(), [](const std::string& arg) {
+        return arg == kDataDirFlag || arg.starts_with(kDataDirAssignment);
+    });
+}
+
 std::optional<fs::path> resolvePortableHome(const std::vector<std::string>& args, const PortableEnvironment& env) {
-    const std::optional<std::string> requested = dataDirArgument(args);
     if (!env.shipHome.empty() && env.shipHome != env.inheritedHome) {
         return std::nullopt;
     }
-    if (requested) {
+    if (const auto requested = dataDirArgument(args)) {
         return absoluteFromLaunch(*requested, env);
     }
     for (const fs::path& game : { fs::path(env.appImage), env.executable }) {

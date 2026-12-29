@@ -13,6 +13,7 @@
 - **Training uses the fighter you pick.** A character, costume, type or percent set in the Training menu (Z on the pause)
   replaced your choice in every later Training, even after closing the game. They now last until you leave Training, as in
   Smash Remix (issue #35).
+- **Linux data folder precedence.** RecompLauncher and `SHIP_HOME` take priority even when `--data-dir` has no value.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
