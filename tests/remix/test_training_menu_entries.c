@@ -169,6 +169,19 @@ static void testOnlyPercentAndMusicWaitForA(void)
     CHECK_EQ(SC1PTRAININGMENU_ACTION_SET_CUSTOM_SPAWN, sc1PTrainingMenuEntriesGet(SC1PTRAININGMENU_SLOT_SET_CUSTOM_SPAWN)->action);
 }
 
+static void testOnlyTheCharacterSelectEntriesRestartOnEntry(void)
+{
+    int32_t slot;
+
+    for (slot = 0; slot < SC1PTRAININGMENU_SLOT_COUNT; slot++)
+    {
+        int32_t expected = ((slot == SC1PTRAININGMENU_SLOT_CHARACTER) || (slot == SC1PTRAININGMENU_SLOT_COSTUME) ||
+                            (slot == SC1PTRAININGMENU_SLOT_TYPE) || (slot == SC1PTRAININGMENU_SLOT_PERCENT)) ? 1 : 0;
+
+        CHECK_EQ(expected, sc1PTrainingMenuEntriesRestartsOnEntry(slot));
+    }
+}
+
 void remixTestTrainingMenuEntries(void)
 {
     printf("training Z menu entries\n");
@@ -185,4 +198,5 @@ void remixTestTrainingMenuEntries(void)
     RUN_TEST(testCharacterEntryStartsWithAutoThenTheRoster);
     RUN_TEST(testBoolEntriesUseTheMenuAsmTexts);
     RUN_TEST(testOnlyPercentAndMusicWaitForA);
+    RUN_TEST(testOnlyTheCharacterSelectEntriesRestartOnEntry);
 }

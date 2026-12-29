@@ -81,6 +81,9 @@ int remix_training_get(int option);
 /** Sets `option`, clamped to its range, and stores it in its CVar. */
 void remix_training_set(int option, int value);
 
+/** Sets `option` to its default. An option overridden by SSB64_REMIX_TRAINING keeps the value of the run. */
+void remix_training_restore_default(int option);
+
 /** Sets every option to its default. */
 void remix_training_reset(void);
 

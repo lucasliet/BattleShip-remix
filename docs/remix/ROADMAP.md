@@ -94,6 +94,7 @@ Done in M17:
 | T17.11 (#26) | Short freezes on Windows, confirmed by the reporter | [log_write_stutter](../bugs/log_write_stutter_2026-12-22.md), [hires_pack_decode_stutter](../bugs/hires_pack_decode_stutter_2026-12-23.md) |
 | T17.12 (#29) | Size option for the Android touch controls (port-only) | [android_port_status](../android_port_status_2026-05-01.md) |
 | T17.14 | Pause legends: texts from the second pause on, reset and unpause | [pause_reset_legend_icons](../bugs/pause_reset_legend_icons_2026-12-24.md) |
+| T17.15 (#35) | Training starts with the fighter of the character select, not with the last one set in the Z menu | [training_menu_character_persists](../bugs/training_menu_character_persists_2026-12-29.md) |
 
 ## Standing decisions
 

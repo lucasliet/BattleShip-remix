@@ -213,6 +213,15 @@ extern "C" void remix_training_set(int option, int value) {
     remix_cvar_set_saved(CVarName(entry).c_str(), Clamp(entry, value));
 }
 
+extern "C" void remix_training_restore_default(int option) {
+    using namespace remix_training;
+
+    if (!IsValid(option) || sIsOverridden[option]) {
+        return;
+    }
+    remix_training_set(option, kOptions[option].fallback);
+}
+
 extern "C" void remix_training_reset(void) {
     using namespace remix_training;
 
