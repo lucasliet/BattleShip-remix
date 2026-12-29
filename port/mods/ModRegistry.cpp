@@ -13,12 +13,11 @@
 #include <ship/resource/ResourceManager.h>
 #include <ship/resource/archive/ArchiveManager.h>
 #include <ship/resource/archive/Archive.h> // Archive, ArchiveManifest, GetManifest
-#include <ship/scripting/ScriptLoader.h>   // GetLoadersInDependencyOrder
+#include <ship/scripting/ScriptLoader.h>   // GetLoadedArchive
 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <unordered_set>
 #include <utility>
 
 namespace ssb64::mods {
@@ -40,6 +39,27 @@ std::string PathLabel(const std::string& archivePath) {
     }
     std::string fname = p.filename().string();
     return fname.empty() ? archivePath : fname;
+}
+
+/**
+ * Finds the archive a Hot Reload would run in place of the running one. The script loader compiles in mount order and
+ * keeps the last module of each name, skipping the archives of another code version.
+ * @param archives Mounted archives, in mount order.
+ * @param running Archive of the running mod.
+ * @return The archive, or nullptr when none provides that mod anymore.
+ */
+const Ship::Archive* NextCodeArchive(const std::vector<std::shared_ptr<Ship::Archive>>& archives,
+                                     Ship::Archive& running) {
+    const Ship::ArchiveManifest& current = running.GetManifest();
+    const auto next = std::find_if(archives.rbegin(), archives.rend(), [&](const auto& archive) {
+        if (!archive) {
+            return false;
+        }
+        const Ship::ArchiveManifest& manifest = archive->GetManifest();
+        const bool isCodeMod = !manifest.Main.empty() || !manifest.Binaries.empty();
+        return isCodeMod && manifest.Name == current.Name && manifest.CodeVersion == current.CodeVersion;
+    });
+    return next != archives.rend() ? next->get() : nullptr;
 }
 
 } // namespace
@@ -64,15 +84,8 @@ std::vector<ModInfo> ModRegistry::Snapshot() {
         return mods;
     }
 
-    /* Names of mods that compiled and ran ModInit successfully. Keyed by
-     * manifest name — the same key ScriptLoader uses internally. If the
-     * loader is not up, every mod simply reports NotLoaded. */
-    std::unordered_set<std::string> loaded;
-    if (auto scripting = ctx->GetScriptLoader()) {
-        for (const auto& name : scripting->GetLoadersInDependencyOrder()) {
-            loaded.insert(name);
-        }
-    }
+    /* If the loader is not up, every mod simply reports NotLoaded. */
+    const auto scripting = ctx->GetScriptLoader();
 
     for (const auto& archive : *archives) {
         if (!archive) {
@@ -100,7 +113,12 @@ std::vector<ModInfo> ModRegistry::Snapshot() {
             info.note = "manifest.json is missing a \"name\" or could not be parsed";
         } else {
             info.name = manifest.Name;
-            info.state = loaded.count(manifest.Name) ? ModState::Loaded : ModState::NotLoaded;
+            const auto running = scripting ? scripting->GetLoadedArchive(manifest.Name) : nullptr;
+            const Ship::Archive* next = running ? NextCodeArchive(*archives, *running) : nullptr;
+            info.state = codeModState(archive.get(), running.get(), next);
+            if (info.state == ModState::PendingReload) {
+                info.note = "Another copy is still running. Press Hot Reload to use this one.";
+            }
         }
 
         mods.push_back(std::move(info));

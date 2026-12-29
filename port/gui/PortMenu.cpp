@@ -1982,10 +1982,10 @@ static void DoHotReload() {
             /*postInit=*/[](const std::string&) {
                 ssb64::mods::HookManager::ClearCurrentOwner();
             });
-        RefreshModList();
     } catch (const std::exception& e) {
         SPDLOG_ERROR("Mod reload failed: {}", e.what());
     }
+    RefreshModList();
 }
 
 void PortMenu::AddMenuMods() {
@@ -2076,6 +2076,9 @@ void PortMenu::AddMenuMods() {
                     case ModState::NotLoaded:
                         ImGui::TextColored(ImVec4(0.65f, 0.65f, 0.65f, 1.0f), "not loaded");
                         break;
+                    case ModState::PendingReload:
+                        ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "reload needed");
+                        break;
                     case ModState::InvalidManifest:
                         ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "manifest issue");
                         break;
@@ -2098,7 +2101,9 @@ void PortMenu::AddMenuMods() {
                     ImGui::TextWrapped("%s", mod.description.c_str());
                 }
                 if (!mod.note.empty()) {
-                    ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "%s", mod.note.c_str());
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.75f, 0.20f, 1.0f));
+                    ImGui::TextWrapped("%s", mod.note.c_str());
+                    ImGui::PopStyleColor();
                 }
 
                 ImGui::PopID();

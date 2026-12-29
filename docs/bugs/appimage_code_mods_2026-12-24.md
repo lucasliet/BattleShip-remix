@@ -22,7 +22,12 @@ folder worked. Found while adding the portable mode (#27).
 - Issue #36: C mods with the same manifest `name` also follow this priority, even if their archive paths differ. The script
   loader keys modules by that name, so previously the later bundled copy replaced the one from the data folder. New
   archives are read before joining the live filesystem. Rescan removes an already mounted bundled duplicate, and removing
-  the data copy makes the bundled one available again.
+  the data copy makes the bundled one available again. The replaced archive is closed when it is unmounted, so its `.zip`
+  can be deleted or overwritten while the game runs. Until the **Hot Reload**, the Script Mods page shows the new copy as
+  "reload needed" instead of "LOADED": the script loader now records the archive each running mod came from
+  (`ScriptLoader::GetLoadedArchive`), and the page compares it with the mounted one (`codeModState`). The
+  same label marks a second copy in the same folder that a Hot Reload would switch to. A failed Hot Reload also updates
+  the page.
 - On Linux, `.tcc` is resolved in the data folder and then next to the executable. The AppImage ships it in `usr/bin/.tcc` with the
   TinyCC license, and packaging fails when it is missing.
 
@@ -43,8 +48,11 @@ not run.
 bundled ZIP under different names. The data copy initialized with an explicit `SHIP_HOME` and with `--data-dir`. With
 the data copy absent, the ZIP initialized. All three runs exited cleanly and wrote identical save bytes. In a separate
 offscreen run, the Rescan and Hot Reload callbacks were invoked under GDB after adding the data copy, then Hot Reload was
-invoked again after removing it. The initialized copy changed from bundle to data and back to bundle. The Android arm64
-native target compiled. Windows and macOS launcher runtime behavior remains unverified.
+invoked again after removing it. The initialized copy changed from bundle to data and back to bundle. The same sequence with
+a Rescan before each Hot Reload, before and after the last change: the replaced ZIP stayed open and the new copy showed
+"LOADED" while the old one ran; now the ZIP is closed right after the Rescan and the page shows "reload needed" until the
+Hot Reload. Two copies in one folder and a copy that fails to compile were also checked. The save bytes match a run
+without mods. The Android arm64 native target compiled. Windows and macOS launcher runtime behavior remains unverified.
 
 **RecompLauncher.** When it starts the game, the same search and `.tcc` lookup apply on Windows and macOS too, with the
 launcher's folder as the data folder (`searchesDataDir`).

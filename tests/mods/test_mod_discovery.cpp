@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "mods/ModDiscovery.h"
+#include "mods/ModRegistry.h"
 
 namespace fs = std::filesystem;
 using namespace ssb64;
@@ -108,6 +109,17 @@ void testDataCodeModShadowsBundleByManifestName() {
     CHECK(mods::findShadowedCodeMods({ mounted.front() }).empty());
 }
 
+void testReplacedCopyNeedsHotReload() {
+    using mods::ModState;
+    const int bundleCopy = 0;
+    const int dataCopy = 0;
+
+    CHECK(mods::codeModState(&dataCopy, nullptr, nullptr) == ModState::NotLoaded);
+    CHECK(mods::codeModState(&dataCopy, &dataCopy, &dataCopy) == ModState::Loaded);
+    CHECK(mods::codeModState(&dataCopy, &bundleCopy, &dataCopy) == ModState::PendingReload);
+    CHECK(mods::codeModState(&dataCopy, &bundleCopy, &bundleCopy) == ModState::NotLoaded);
+}
+
 } // namespace
 
 int main() {
@@ -117,6 +129,7 @@ int main() {
     testSameRootIsSearchedOnce();
     testOnlyModFilesAreFound();
     testDataCodeModShadowsBundleByManifestName();
+    testReplacedCopyNeedsHotReload();
     if (s_failures != 0) {
         std::cerr << s_failures << " check(s) failed\n";
         return 1;

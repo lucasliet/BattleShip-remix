@@ -588,15 +588,11 @@ void MountModsDir() {
 	}
 
 	const auto shadowed = mods::findShadowedCodeMods(codeMods);
-	const auto removed = std::erase_if(*existing, [&](const auto& archive) {
-		if (!archive || !shadowed.contains(archive->GetPath())) {
-			return false;
+	for (const std::string& path : shadowed) {
+		/* RemoveArchive closes the file, which SetArchives leaves open. */
+		if (am->RemoveArchive(path)) {
+			port_log("SSB64: unmounted mod archive shadowed by a data-directory mod -> %s\n", path.c_str());
 		}
-		port_log("SSB64: unmounted mod archive shadowed by a data-directory mod -> %s\n", archive->GetPath().c_str());
-		return true;
-	});
-	if (removed) {
-		am->SetArchives(existing);
 	}
 	for (const auto& archive : discovered) {
 		const std::string& path = archive->GetPath();

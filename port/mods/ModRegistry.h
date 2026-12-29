@@ -14,8 +14,9 @@
  * MountModsDir (port.cpp) recognises a mod folder. The base game and shader
  * archives carry no manifest.json and are therefore excluded automatically.
  *
- * "Loaded" is keyed by the manifest name, which is the same key
- * ScriptLoader stores its loaded modules under (mLoadedScripts[Name]).
+ * "Loaded" means that the running code came from that very archive. The
+ * manifest name alone is not enough: after a Rescan another copy with the same
+ * name can be mounted while the old code runs until a Hot Reload.
  *
  * Only compiled when scripting is enabled (the whole port/mods/ tree is
  * filtered out under DISABLE_SCRIPTING by the top-level CMakeLists).
@@ -31,8 +32,26 @@ namespace ssb64::mods {
 enum class ModState {
     Loaded,          /* compiled + ModInit ran: live in the engine        */
     NotLoaded,       /* mounted/installed but not currently loaded         */
+    PendingReload,   /* mounted, but another copy runs until Hot Reload    */
     InvalidManifest, /* mounted, but manifest.json is unnamed/unparseable  */
 };
+
+/**
+ * Tells whether the code of a mounted mod is the one running.
+ * @param mounted Archive of the listed mod.
+ * @param running Archive the running mod of the same name was compiled from, or nullptr when none runs.
+ * @param next Archive that a Hot Reload would run under that name.
+ * @return Loaded, PendingReload or NotLoaded.
+ */
+constexpr ModState codeModState(const void* mounted, const void* running, const void* next) {
+    if (running == nullptr) {
+        return ModState::NotLoaded;
+    }
+    if (running == mounted) {
+        return ModState::Loaded;
+    }
+    return mounted == next ? ModState::PendingReload : ModState::NotLoaded;
+}
 
 /* A single installed mod, flattened for display. Plain value type. */
 struct ModInfo {
@@ -42,7 +61,7 @@ struct ModInfo {
     std::string description; /* manifest "description"                       */
     std::string archivePath; /* absolute path of the mounted folder / .o2r   */
     ModState state = ModState::NotLoaded;
-    std::string note; /* human-readable detail; set for InvalidManifest */
+    std::string note; /* human-readable detail; set for InvalidManifest and PendingReload */
 };
 
 class ModRegistry {
