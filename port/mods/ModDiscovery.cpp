@@ -1,6 +1,7 @@
 #include "ModDiscovery.h"
 
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <unordered_set>
 
@@ -81,6 +82,23 @@ std::vector<fs::path> findModArchives(const std::vector<fs::path>& roots) {
 
 std::vector<fs::path> findShadowedModArchives(const std::vector<fs::path>& roots) {
     return searchRoots(roots).shadowed;
+}
+
+std::unordered_set<std::string> findShadowedCodeMods(const std::vector<MountedCodeMod>& mountedMods) {
+    std::unordered_set<std::string_view> dataModNames;
+    for (const auto& mod : mountedMods) {
+        if (mod.fromDataDir && !mod.name.empty()) {
+            dataModNames.insert(mod.name);
+        }
+    }
+
+    std::unordered_set<std::string> shadowed;
+    for (const auto& mod : mountedMods) {
+        if (!mod.fromDataDir && dataModNames.contains(mod.name)) {
+            shadowed.insert(mod.archivePath);
+        }
+    }
+    return shadowed;
 }
 
 } // namespace ssb64::mods

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "../launcher_support.h"
@@ -45,5 +47,19 @@ std::vector<std::filesystem::path> findModArchives(const std::vector<std::filesy
  * @return Mod paths, always empty for a single root.
  */
 std::vector<std::filesystem::path> findShadowedModArchives(const std::vector<std::filesystem::path>& roots);
+
+/** A mounted code mod and its manifest identity. */
+struct MountedCodeMod {
+    std::string archivePath;
+    std::string name;
+    bool fromDataDir;
+};
+
+/**
+ * Finds bundled code mods whose manifest name is already provided by a data-directory mod.
+ * @param mountedMods Code mods mounted from the data and bundle roots.
+ * @return Paths of bundled duplicates, regardless of the order in which they were mounted.
+ */
+std::unordered_set<std::string> findShadowedCodeMods(const std::vector<MountedCodeMod>& mountedMods);
 
 } // namespace ssb64::mods

@@ -67,6 +67,9 @@ they follow `AGENTS.md` ("Releases") and `build_and_roms.md`.
 - [ ] RecompLauncher support: `recomplauncher.json`, `--prepare`, `--game` and the launcher's data folder. See
   "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
 - [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
+- [x] Data folder priority (#36): checked `--prepare` precedence and duplicate C mods at startup, Rescan and Hot Reload
+  on Linux. See [Portable mode](build_and_roms.md#portable-mode-linux-desktop) and the
+  [C mod fix](../bugs/appimage_code_mods_2026-12-24.md).
 
 ### M17. Reported regressions
 

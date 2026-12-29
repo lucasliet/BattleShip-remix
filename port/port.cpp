@@ -29,6 +29,7 @@
 #include <exception>
 #include <optional>
 #include <typeinfo>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "resource/ResourceType.h"
@@ -543,8 +544,8 @@ static std::vector<std::filesystem::path> ModSearchRoots() {
  *   mods/pokemon/Celebi/manifest.json        ← categorical
  *   mods/some_pack.o2r                       ← packaged
  *
- * Idempotent: AddArchive is only called for paths not already
- * present in the manager's archive list. Safe to call repeatedly
+ * Read the manifests before adding new archives to the live filesystem
+ * so bundled duplicates never override the data folder. Safe to call repeatedly
  * (e.g. from the Mods → Reload menu, after a modder dropped a
  * brand-new mod folder in mods/ while the engine was running). */
 void MountModsDir() {
@@ -556,32 +557,57 @@ void MountModsDir() {
 
 	const std::vector<fs::path> roots = ModSearchRoots();
 
-	/* Build a set of already-mounted archive paths so we don't
+	/* Index already-mounted archives by path so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
 	 * the LUS manager keeps the path the caller passed to AddArchive. */
-	auto existing_list = am->GetArchives();
-	std::unordered_set<std::string> existing;
-	if (existing_list) {
-		for (const auto& a : *existing_list) {
-			if (a) existing.insert(a->GetPath());
+	auto existing = am->GetArchives();
+	std::unordered_map<std::string, std::shared_ptr<Ship::Archive>> mounted;
+	for (const auto& archive : *existing) {
+		if (archive) mounted.emplace(archive->GetPath(), archive);
+	}
+
+	const std::string dataMods = roots.size() > 1 ? roots.front().generic_string() + "/" : "";
+	Ship::ArchiveManager pendingArchives;
+	std::vector<std::shared_ptr<Ship::Archive>> discovered;
+	std::vector<mods::MountedCodeMod> codeMods;
+	for (const fs::path& candidate : mods::findModArchives(roots)) {
+		const std::string path = candidate.generic_string();
+		auto& archive = mounted[path];
+		if (!archive) {
+			archive = pendingArchives.AddArchive(path);
+			if (!archive) {
+				port_log("SSB64: failed to mount mod archive -> %s\n", path.c_str());
+				continue;
+			}
+			discovered.push_back(archive);
+		}
+		const auto& manifest = archive->GetManifest();
+		if (!dataMods.empty() && (!manifest.Main.empty() || !manifest.Binaries.empty())) {
+			codeMods.push_back({ path, manifest.Name, path.starts_with(dataMods) });
 		}
 	}
 
-	auto try_mount = [&](const fs::path& p) {
-		const std::string path = p.generic_string();
-		if (existing.contains(path)) {
-			return;
+	const auto shadowed = mods::findShadowedCodeMods(codeMods);
+	const auto removed = std::erase_if(*existing, [&](const auto& archive) {
+		if (!archive || !shadowed.contains(archive->GetPath())) {
+			return false;
 		}
-		if (am->AddArchive(path)) {
+		port_log("SSB64: unmounted mod archive shadowed by a data-directory mod -> %s\n", archive->GetPath().c_str());
+		return true;
+	});
+	if (removed) {
+		am->SetArchives(existing);
+	}
+	for (const auto& archive : discovered) {
+		const std::string& path = archive->GetPath();
+		if (shadowed.contains(path)) {
+			continue;
+		}
+		if (am->AddArchive(archive)) {
 			port_log("SSB64: mounted mod archive -> %s\n", path.c_str());
-			existing.insert(path);
 		} else {
 			port_log("SSB64: failed to mount mod archive -> %s\n", path.c_str());
 		}
-	};
-
-	for (const fs::path& archive : ssb64::mods::findModArchives(roots)) {
-		try_mount(archive);
 	}
 }
 

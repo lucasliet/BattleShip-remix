@@ -3,6 +3,7 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "mods/ModDiscovery.h"
@@ -90,6 +91,23 @@ void testOnlyModFilesAreFound() {
     CHECK(mods::findModArchives({ scratch.path / "mods", scratch.path / "missing" }) == expected);
 }
 
+void testDataCodeModShadowsBundleByManifestName() {
+    const std::vector<mods::MountedCodeMod> mounted = {
+        { "bundle/mods/OldCopy.zip", "Demo Mod", false },
+        { "bundle/mods/Unrelated", "Other Mod", false },
+        { "bundle/mods/Unnamed", "", false },
+        { "data/mods/TestMod", "Demo Mod", true },
+        { "data/mods/AnotherCopy", "Demo Mod", true },
+        { "data/mods/Unnamed", "", true },
+    };
+
+    const auto shadowed = mods::findShadowedCodeMods(mounted);
+
+    const std::unordered_set<std::string> expected = { "bundle/mods/OldCopy.zip" };
+    CHECK(shadowed == expected);
+    CHECK(mods::findShadowedCodeMods({ mounted.front() }).empty());
+}
+
 } // namespace
 
 int main() {
@@ -98,6 +116,7 @@ int main() {
     testModAddedLaterShadowsTheBundle();
     testSameRootIsSearchedOnce();
     testOnlyModFilesAreFound();
+    testDataCodeModShadowsBundleByManifestName();
     if (s_failures != 0) {
         std::cerr << s_failures << " check(s) failed\n";
         return 1;
