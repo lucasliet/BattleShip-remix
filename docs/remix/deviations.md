@@ -487,6 +487,12 @@ Per item:
   therefore runs in the same places as in the asm.
 - Widescreen: the background plane is widened by `1 / port_widescreen_clip_x_scale()` so it covers the wide frame
   (`gmremixspecialzoomwallpaper.c`); the asm only has the 4:3 scale.
+- Mid-match changes: the port menu can change the setting during a match, which the toggles menu of the asm cannot. The
+  background file is loaded with the stage camera, so a setting switched on mid-match zooms from the next match on
+  (`ftRemixSpecialZoomFinalKnockback` needs `ftRemixSpecialZoomWallpaperIsLoaded`), and a setting switched off during a
+  zoom lets it end by its timer (`ftRemixSpecialZoomSkipsObjectsUpdate` only skips on the setting when the timer is zero).
+  The port clears the zoom state before the setting test of `create_zoom_camera`; the asm clears it after. With the setting
+  unchanged during the scene nothing differs (`docs/bugs/special_zoom_mid_match_toggle_2026-12-30.md`).
 
 ### 5.11 RecompLauncher data folder (port-only)
 

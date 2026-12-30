@@ -1,5 +1,8 @@
 ## Highlights
 
+- **Special Zoom (BETA) no longer crashes when it is switched on during a match.** Its background is loaded when the match
+  starts, so a change from the port menu now takes effect in the next match; switching it off during a zoom lets the zoom
+  finish (issue #40).
 - **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
   installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
   already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
