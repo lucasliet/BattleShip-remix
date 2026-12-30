@@ -489,10 +489,14 @@ Per item:
   (`gmremixspecialzoomwallpaper.c`); the asm only has the 4:3 scale.
 - Mid-match changes: the port menu can change the setting during a match, which the toggles menu of the asm cannot. The
   background file is loaded with the stage camera, so a setting switched on mid-match zooms from the next match on
-  (`ftRemixSpecialZoomFinalKnockback` needs `ftRemixSpecialZoomWallpaperIsLoaded`), and a setting switched off during a
-  zoom lets it end by its timer (`ftRemixSpecialZoomSkipsObjectsUpdate` only skips on the setting when the timer is zero).
-  The port clears the zoom state before the setting test of `create_zoom_camera`; the asm clears it after. With the setting
-  unchanged during the scene nothing differs (`docs/bugs/special_zoom_mid_match_toggle_2026-12-30.md`).
+  (`ftRemixSpecialZoomFinalKnockback` needs `ftRemixSpecialZoomWallpaperIsLoaded`). A setting switched off during a zoom
+  lets it end by its timer: `ftRemixSpecialZoomSkipsObjectsUpdate` only skips on the setting when the timer is zero
+  (`objects_update` 426 branches to the original at once), and `ftRemixSpecialZoomCameraOffset` follows the timer instead
+  of the setting (`zoomed_in_camera_offset` 367). The port clears the zoom state before the setting test of
+  `create_zoom_camera`; the asm clears it only when the setting is on. With the setting unchanged from the start of the
+  scene nothing differs, except that a `zoom_type` left by a zoom that was running when the previous scene ended no longer
+  reaches the next match with the setting off: the asm keeps it, and it turns the magnifying glass off on unpause
+  (`Camera.asm` 886). See `docs/bugs/special_zoom_mid_match_toggle_2026-12-30.md`.
 
 ### 5.11 RecompLauncher data folder (port-only)
 

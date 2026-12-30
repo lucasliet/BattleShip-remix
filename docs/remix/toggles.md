@@ -20,7 +20,7 @@ Profile columns used below are CE/TE/NE/JP = Community, Tournament, Netplay, Jap
 | Stage Settings | 153 | 8 fixed settings, one sub-profile row, 16 built-in Random Stage toggles and 128 custom stages |
 | Pokemon Settings | 14 | Pokemon SFX and 13 Pokemon |
 
-The asm packs the values into an SRAM block and the Options screen is replaced by the Remix button of Mode Select. The port keeps each value as the CVar `gRemix.Toggle.<n>` (n is the position of the entry sorted by RAM address, that is declaration order in `Toggles.asm`; the CVar default is the Community value) and edits them in the ImGui menu. There is no `Custom` profile value.
+The asm packs the values into an SRAM block and the Options screen is replaced by the Remix button of Mode Select. The port keeps each value as the CVar `gRemix.Toggle.<n>` (n is the position of the entry sorted by RAM address, that is declaration order in `Toggles.asm`; the CVar default is the Community value) and edits them in the ImGui menu. There is no `Custom` profile value. The settings file writes the `Toggle` block as a JSON list as soon as `Toggle.0` has a value, and the loader reads both the list and the object form (`remix_toggles_lost_on_restart_2026-12-30.md`).
 
 ### 1.2 Setting a value
 
@@ -303,7 +303,7 @@ The asm Options-screen port (`disable_options_functionality_`) and the fifth Mod
 
 - **Special Zoom (BETA)** (`special_zoom`; 0 OFF, 1 MATCH END, 2 ANY KO; default 0)  
   Asm: SpecialZoom.asm (BETA): the camera zooms on the victim of a predicted KO (MATCH END: only on the decisive stock of a two-team match; ANY KO: every KO) and on listed special moves, with slow motion (one object update every 16 frames for 40 updates), a wallpaper behind the fighters and FGMs 152 and 187. Not used in Stamina battles.  
-  Port: gm/gmremixspecialzoom.c:196-281 (+ gmremixspecialzoomko.c, ...attack.c, ...wallpaper.c); hooks `ftCommonDamageInitDamageVars`, `gmCameraUpdatePlayerZoom`, `gmCameraMakeWallpaperCamera`, `gcRunAll`. Stage groups 1 and 2 are hidden with `gmRemixGroupDisplayTempSet`; Stamina battles are skipped (`gmRemixStaminaIsActive`).
+  Port: gm/gmremixspecialzoom.c:214-309 (+ gmremixspecialzoomko.c, ...attack.c, ...wallpaper.c); hooks `ftCommonDamageInitDamageVars`, `gmCameraUpdatePlayerZoom`, `gmCameraMakeWallpaperCamera`, `gcRunAll`. Stage groups 1 and 2 are hidden with `gmRemixGroupDisplayTempSet`; Stamina battles are skipped (`gmRemixStaminaIsActive`). The port menu also opens during a match: a value switched on then zooms from the next match on (the background file is loaded with the stage camera), and a value switched off during a zoom lets that zoom end (`special_zoom_mid_match_toggle_2026-12-30.md`).
 
 - **BlastZone Warp (BETA)** (`blastzone_warp`; 0 OFF, 1 LEFT/RIGHT, 2 TOP/BOTTOM, 3 ALL; default 0)  
   Asm: Blastzone.asm (BETA): a fighter leaving the left/right (bit 1) or top/bottom (bit 2) blast zone reappears on the opposite edge, with no KO; stuck actions (ground-pound drop, Bowser bomb, Kirby throw fall, shield-break fall) release or fall after 250 tics.  

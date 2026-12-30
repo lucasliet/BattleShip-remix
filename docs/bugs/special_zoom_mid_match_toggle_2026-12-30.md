@@ -44,13 +44,16 @@ sFTRemixSpecialZoomBackgroundFile = (nil), special_zoom = 2, type = 1, timer = 4
   `sFTRemixSpecialZoomBackgroundFile` has no other writer.
 - The port menu changes any Remix setting during a match (`PortMenu.cpp`, `AddMenuRemixToggle`, no scene restriction) and
   `remix_toggle_get` reads the CVar on every call. With the setting switched on mid-match, `ftRemixSpecialZoomFinalKnockback`
-  passes the setting test, `ftRemixSpecialZoomApply` calls `Show`, and `Show` adds `0x35F8` to the pointer that was never
-  set. NULL proves that the file was never loaded in that process: a later failed load would have left the previous address.
+  passes the setting test, `ftRemixSpecialZoomApply` calls `Show`, and `Show` adds `0x35F8` to a pointer that is NULL.
+  A pointer left by an earlier load would be a stale address, not NULL; a failed load would also store NULL, but it logs an
+  error or exits, and the log has no `[error]`. So the file was most likely never loaded in that process.
 - In Smash Remix the setting only changes in the toggles menu, reached from the main menu, so the asm never meets this.
-  The smash charge and the Hammer were the first KO or special-move hit after the setting was switched on (the zoom also
-  follows a special move of any fighter, `gmremixspecialzoomattack.c`); the two battles that ended with a stage clear in the
-  log started with the setting off. The settings also came back off at every launch on that machine:
-  `remix_toggles_lost_on_restart_2026-12-30.md`.
+  The log records no setting, zoom or action, so what the reporter did is a deduction: most likely the setting was
+  switched on from the port menu during the battle, and the smash charge and the Hammer were the first KO or
+  special-move hit after that (the zoom also follows a special move of any fighter, `gmremixspecialzoomattack.c`). The two
+  battles of the log that ended with a stage clear, and the crash in the third, fit a setting that was off at the start of
+  each of them; `remix_toggles_lost_on_restart_2026-12-30.md` is one way that happens. Only one of the two crashes has a
+  log, and the reporter has not confirmed any of this.
 - Ruled out: a failed load (`syTaskmanMalloc` never returns NULL in the port; a reloc resource that fails to load logs an
   error or exits, and the log has no `[error]`), a stale status-buffer entry (an old address, not NULL), a Windows-only
   cause (reproduced on Linux), and Charge Smash or Spot Dodge (not on the stack).
@@ -70,8 +73,9 @@ sFTRemixSpecialZoomBackgroundFile = (nil), special_zoom = 2, type = 1, timer = 4
   eject an object of the recycled arena and touch the stage groups of the menu.
 - `ftRemixSpecialZoomWallpaperShow` returns before making its GObj when there is no file.
 
-Deviation from the asm: the zoom state is cleared before the setting test of `create_zoom_camera` instead of after
-(`docs/remix/deviations.md` 5.10). With the setting on from the start of the scene nothing changes.
+Deviation from the asm: the zoom state is cleared before the setting test of `create_zoom_camera`, where the asm clears
+it only when the setting is on (`docs/remix/deviations.md` 5.10). With the setting unchanged from the start of the scene
+nothing changes. The fix has no pure rule to unit test: it is state handled in the scene, verified in the game only.
 
 ## Checks
 
@@ -81,9 +85,15 @@ Linux, headless, Smash Remix build, same four-CPU VS battle unless noted:
 - Setting switched on mid-match (the reproduction): `loaded=0`, 65 hits of `ftRemixSpecialZoomFinalKnockback`,
   `ftRemixSpecialZoomApply` never called, no zoom sound (152, 187), process exits normally.
 - Control, setting on from boot (`SSB64_REMIX_TOGGLES="Special Zoom (BETA)=2"`): three zooms with the file loaded, six
-  hide-stage sounds, every `end_zoom` in scene 22, process exits normally, as before the fix.
+  hide-stage sounds, every `end_zoom` in scene 22, process exits normally.
 - Setting switched off at the first zoom: 43 camera offsets applied with the setting off (timer 40 to 1), `end_zoom` once
   by the timer in scene 22, no later zoom, process exits normally.
 - Menu scene (9) with a planted zoom state (timer 40, type 1, object pointer set to an invalid address) and the setting
   off: the timer is zeroed on the first frame and `end_zoom` never runs (0 calls), process exits normally.
-- Not run: Windows, a 1P game from the character select, a Training reset during a zoom.
+- The same with screenshots before, during and after the zoom: the stage, the background, the camera and the magnifying
+  glass are back once it ends.
+- On from boot, off at the start of the next stage camera, on again mid-match: `loaded` goes 1, 0, 0, 65 hits,
+  `ftRemixSpecialZoomApply` never called, process exits normally.
+- 1P Game from the character select (scene 17 to 52), setting switched on during the battle with both fighters at 300%:
+  `loaded=0`, 13 hits, `ftRemixSpecialZoomApply` never called, process exits normally.
+- Not run: Windows, a Training reset during a zoom, leaving the match during a zoom.

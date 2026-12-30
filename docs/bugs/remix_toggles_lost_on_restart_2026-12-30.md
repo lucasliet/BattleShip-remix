@@ -1,9 +1,10 @@
-# Remix settings forgotten on the next launch (#40, second crash)
+# Remix settings forgotten on the next launch (found while investigating #40)
 
 ## Symptom
 
-Remix toggles changed in the port menu (Special Zoom, Charge Smash, ...) are back to Off after the game is closed and
-opened again, as soon as "Skip Results Screen" has ever been saved, or a profile was loaded with "Load ... profile".
+Remix toggles changed in the port menu (Special Zoom, Charge Smash, ...) are back to their default after the game is
+closed and opened again, as soon as "Skip Results Screen" has ever been saved, or a profile was loaded with "Load ...
+profile".
 
 ## Reproduction
 
@@ -20,18 +21,24 @@ Linux, headless, gdb, settings file without `gRemix` entries:
   CVars with nlohmann's `unflatten()`, which turns a block whose keys are all numbers into a JSON array as soon as the
   key `"0"` exists (`"gRemix.Toggle.0"` is "Skip Results Screen").
 - `ConsoleVariable::LoadFromPath` skipped every array (`case array: break`), so no toggle of that block was loaded.
-- The reporter of issue #40 restarted "with the same settings" after the first crash; with the toggles lost at launch,
-  the settings were switched on again during the match, which led to the second crash
-  (`special_zoom_mid_match_toggle_2026-12-30.md`).
+- Found while investigating issue #40. The reporter restarted "with the same settings" after a first crash and crashed
+  again in the Special Zoom path; settings that come back off at every launch are one way that happens, not confirmed.
 
 ## Fix
 
 `libultraship/src/ship/config/ConsoleVariable.cpp`: the array case of `LoadFromPath` recurses into the items, whose keys
 are their indices, so `gRemix.Toggle.<index>` is restored. `null` items (a toggle never saved) fall through and keep the
-default. A block saved as an object loads as before.
+default. A block saved as an object loads as before. `ConsoleVariable` no longer loads in its constructor;
+`Context::InitConsoleVariables` loads right after creating it, so the class can be built in a test.
+
+Players who had saved toggles will see them again after the update, including old ones from earlier sessions that the
+file kept without loading.
 
 ## Checks
 
-Linux, headless, same runs as the reproduction after the fix: the object form reads `special_zoom = 2`; the array form
-reads `special_zoom = 2, skip_results = 1` on two launches in a row. Not run: Windows; a settings file written by an
-older version of the port on a player's machine (the array form is the same).
+- `libultraship/tests/console_variable_tests.cpp` (gtest, `lus_tests` with `-DLUS_BUILD_TESTS=ON`): an object block, an
+  array block with a `null` item, and an array inside a block with a string, a float and a colour.
+- Linux, headless, same runs as the reproduction after the fix: the object form reads `special_zoom = 2`; the array form
+  reads `special_zoom = 2, skip_results = 1` on two launches in a row.
+- Not run: Windows; the "Load ... profile" buttons and a settings file written by an older version on a player's machine
+  (the array form is the same).
