@@ -1,5 +1,7 @@
 ## Highlights
 
+- **Remix settings come back after restarting the game.** Once "Skip Results Screen" had been saved, or a profile
+  loaded, every Remix toggle was forgotten on the next launch (issue #40).
 - **Special Zoom (BETA) no longer crashes when it is switched on during a match.** Its background is loaded when the match
   starts, so a change from the port menu now takes effect in the next match; switching it off during a zoom lets the zoom
   finish (issue #40).
