@@ -6,6 +6,15 @@
 - **32-bit Android phones.** A second APK, `BattleShip-Remix-android-armeabi-v7a.apk`, is for phones that cannot install the arm64 one.
   It was tested only on an emulator so far, so please report how it runs on your phone.
   It starts at a lower internal resolution, which you can raise in **Settings > Graphics**.
+- **Game settings in RecompLauncher.** The game's page in the launcher now shows video, audio, gameplay, controls,
+  texture pack and Smash Remix options, with the less used ones under **Show Advanced Options**. Changes are shared with
+  the game's own menu. Close the game before changing settings in the launcher. After updating, start the game once
+  so the launcher can see your saved Smash Remix options.
+- **Mute on Focus Loss preserves your volume.** Saving settings while the window was unfocused could leave Master Volume
+  at 0. If your game is already silent, raise the volume once in **Settings > Audio**.
+- **Remap Range reaches 150%.** The slider in Control Enhancements used to stop at 100%.
+- **Unused options removed from the port menu.** This includes the unlock cheats (Smash Remix already unlocks everything),
+  Bonus Stages, and the duplicate Skip Results Screen and Neutral Spawns options. The Remix versions of those two options remain.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
