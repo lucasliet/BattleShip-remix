@@ -75,7 +75,7 @@ sFTRemixSpecialZoomBackgroundFile = (nil), special_zoom = 2, type = 1, timer = 4
 
 Deviation from the asm: the zoom state is cleared before the setting test of `create_zoom_camera`, where the asm clears
 it only when the setting is on (`docs/remix/deviations.md` 5.10). With the setting unchanged from the start of the scene
-nothing changes. The fix has no pure rule to unit test: it is state handled in the scene, verified in the game only.
+nothing changes, except for the magnifying glass case described there. The fix has no pure rule to unit test: it is state handled in the scene, verified in the game only.
 
 ## Checks
 
@@ -90,7 +90,7 @@ Linux, headless, Smash Remix build, same four-CPU VS battle unless noted:
   by the timer in scene 22, no later zoom, process exits normally.
 - Menu scene (9) with a planted zoom state (timer 40, type 1, object pointer set to an invalid address) and the setting
   off: the timer is zeroed on the first frame and `end_zoom` never runs (0 calls), process exits normally.
-- The same with screenshots before, during and after the zoom: the stage, the background, the camera and the magnifying
+- Setting switched off during a zoom, with screenshots before, during and after the zoom: the stage, the background, the camera and the magnifying
   glass are back once it ends.
 - On from boot, off at the start of the next stage camera, on again mid-match: `loaded` goes 1, 0, 0, 65 hits,
   `ftRemixSpecialZoomApply` never called, process exits normally.

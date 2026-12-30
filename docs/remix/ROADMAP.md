@@ -98,7 +98,7 @@ Done in M17:
 | T17.12 (#29) | Size option for the Android touch controls (port-only) | [android_port_status](../android_port_status_2026-05-01.md) |
 | T17.14 | Pause legends: texts from the second pause on, reset and unpause | [pause_reset_legend_icons](../bugs/pause_reset_legend_icons_2026-12-24.md) |
 | T17.15 (#35) | Training starts with the fighter of the character select, not with the last one set in the Z menu | [training_menu_character_persists](../bugs/training_menu_character_persists_2026-12-29.md) |
-| T17.16 (#40) | Special Zoom crash when the setting is switched on during a match; Remix settings lost on the next launch | [special_zoom_mid_match_toggle](../bugs/special_zoom_mid_match_toggle_2026-12-30.md), [remix_toggles_lost_on_restart](../bugs/remix_toggles_lost_on_restart_2026-12-30.md) |
+| T17.16 (#40) | Special Zoom crash when the setting is switched on during a match; Remix settings lost on the next launch (checked on Linux; not run on Windows) | [special_zoom_mid_match_toggle](../bugs/special_zoom_mid_match_toggle_2026-12-30.md), [remix_toggles_lost_on_restart](../bugs/remix_toggles_lost_on_restart_2026-12-30.md) |
 
 ## Standing decisions
 
