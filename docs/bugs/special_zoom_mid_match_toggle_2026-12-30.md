@@ -49,7 +49,8 @@ sFTRemixSpecialZoomBackgroundFile = (nil), special_zoom = 2, type = 1, timer = 4
 - In Smash Remix the setting only changes in the toggles menu, reached from the main menu, so the asm never meets this.
   The smash charge and the Hammer were the first KO or special-move hit after the setting was switched on (the zoom also
   follows a special move of any fighter, `gmremixspecialzoomattack.c`); the two battles that ended with a stage clear in the
-  log started with the setting off.
+  log started with the setting off. The settings also came back off at every launch on that machine:
+  `remix_toggles_lost_on_restart_2026-12-30.md`.
 - Ruled out: a failed load (`syTaskmanMalloc` never returns NULL in the port; a reloc resource that fails to load logs an
   error or exits, and the log has no `[error]`), a stale status-buffer entry (an old address, not NULL), a Windows-only
   cause (reproduced on Linux), and Charge Smash or Spot Dodge (not on the stack).
