@@ -92,6 +92,9 @@ helps a lot. If you can, open an issue at <issues link>, I track bugs there"
 App tabs: Overview, Releases, Community (Player feedback, Discussions, Listing corrections), Listing, Install & saves.
 "Check for release" makes it look for a new version. A new release then waits 48 hours and a virus scan before it goes live
 by itself; Releases shows the date. Don't tell players there that a fix is out, or mark one fixed, before that.
+For releases with two Android APKs, check the Processor column on both rows. Quiver can mark both as `Any` despite
+the `armeabi-v7a` filename. The picker offers `arm` for the 32-bit APK and `arm64` for the standard APK. Get approval
+before changing these settings, and verify which file the client offers on each architecture after the release goes live.
 
 **Install & saves** is a single JSON that Quiver staff review before players get it:
 
@@ -128,6 +131,8 @@ by itself; Releases shows the date. Don't tell players there that a fix is out, 
   Report Bugs" on the GitHub issues link, and the description true to how the launcher updates the game.
 - **After a release:** "Check for a New Release" on that page queues it; players get it after a VirusTotal scan. The hub's "Add
   save folders" and "Setup Missing" notices are about the PC game's manifest, not the PS5 app, and there is nothing to fill in.
+- **Android APKs:** check the actual Android download link on the public game page. The hub can show a release as live while
+  the public page offers only the standard arm64 APK. That link alone does not establish which APK the Android client installs.
 - **Launcher features:** they come from the `recomplauncher.json` inside the release packages, not from the page. One that
   is only in the repository doesn't reach players here, unlike on Quiver. Behaviour, limits and tests: "RecompLauncher
   (desktop)" in `docs/remix/build_and_roms.md`. Before changing it, read the guide
