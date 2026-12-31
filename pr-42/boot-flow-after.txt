@@ -1,0 +1,21 @@
+PASS: quiver
+PASS: recompLauncher
+PASS: noInstallerRecorded
+PASS: updatedByItself
+PASS: packageInstaller
+
+API 29 installer=com.quiverlauncher.app requests=0 dialog=false gameStarted=true
+    ssb64.updater: Updates left to the launcher (com.quiverlauncher.app)
+API 34 installer=com.quiverlauncher.app requests=0 dialog=false gameStarted=true
+    ssb64.updater: Updates left to the launcher (com.quiverlauncher.app)
+API 29 installer=com.recomplauncher.app requests=0 dialog=false gameStarted=true
+    ssb64.updater: Updates left to the launcher (com.recomplauncher.app)
+API 34 installer=com.recomplauncher.app requests=0 dialog=false gameStarted=true
+    ssb64.updater: Updates left to the launcher (com.recomplauncher.app)
+API 29 installer=null requests=1 dialog=true gameStarted=false
+API 34 installer=null requests=1 dialog=true gameStarted=false
+    ssb64.updater: Could not read the installer: android.content.pm.PackageManager$NameNotFoundException: Package is not installed: org.robolectric.default
+API 29 installer=dev.lucasliet.battleship.remix requests=1 dialog=true gameStarted=false
+API 34 installer=dev.lucasliet.battleship.remix requests=1 dialog=true gameStarted=false
+API 29 installer=com.google.android.packageinstaller requests=1 dialog=true gameStarted=false
+API 34 installer=com.google.android.packageinstaller requests=1 dialog=true gameStarted=false

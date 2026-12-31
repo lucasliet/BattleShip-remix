@@ -1,0 +1,14 @@
+FAIL: quiver
+FAIL: recompLauncher
+PASS: noInstallerRecorded
+PASS: updatedByItself
+PASS: packageInstaller
+
+API 29 installer=com.quiverlauncher.app requests=1 dialog=true gameStarted=false
+API 29 installer=com.recomplauncher.app requests=1 dialog=true gameStarted=false
+API 29 installer=null requests=1 dialog=true gameStarted=false
+API 34 installer=null requests=1 dialog=true gameStarted=false
+API 29 installer=dev.lucasliet.battleship.remix requests=1 dialog=true gameStarted=false
+API 34 installer=dev.lucasliet.battleship.remix requests=1 dialog=true gameStarted=false
+API 29 installer=com.google.android.packageinstaller requests=1 dialog=true gameStarted=false
+API 34 installer=com.google.android.packageinstaller requests=1 dialog=true gameStarted=false
