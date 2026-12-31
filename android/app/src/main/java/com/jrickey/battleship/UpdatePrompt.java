@@ -30,9 +30,9 @@ final class UpdatePrompt {
         mContinue = onContinue;
     }
 
-    /** Runs the check, or continues right away on a build that never self-updates. */
+    /** Runs the check, or continues right away on a build that never self-updates or that a launcher updates. */
     void run() {
-        if (!AppUpdater.isUpdatableBuild()) {
+        if (!AppUpdater.isUpdatableBuild() || AppUpdater.isUpdatedByLauncher(mActivity)) {
             mContinue.run();
             return;
         }

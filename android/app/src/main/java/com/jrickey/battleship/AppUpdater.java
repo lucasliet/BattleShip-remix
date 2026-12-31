@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -65,6 +67,20 @@ public final class AppUpdater {
     }
 
     /**
+     * Whether the launcher that installed this copy also updates it (Quiver Launcher, RecompLauncher). An update
+     * installed from inside the game makes the game its own installer, so this is false from then on, until a
+     * launcher installs a version over it.
+     */
+    public static boolean isUpdatedByLauncher(Context ctx) {
+        String installer = installerPackage(ctx);
+        boolean updatedByLauncher = InstallerPolicy.isUpdatedByLauncher(installer);
+        if (updatedByLauncher) {
+            Log.i(TAG, "Updates left to the launcher (" + installer + ")");
+        }
+        return updatedByLauncher;
+    }
+
+    /**
      * Looks up the latest release.
      *
      * @return the release when its tag differs from this build and it has an APK, otherwise null
@@ -109,6 +125,24 @@ public final class AppUpdater {
             installer.abandonSession(sessionId);
             throw e;
         }
+    }
+
+    private static String installerPackage(Context ctx) {
+        try {
+            return readInstallerPackage(ctx.getPackageManager(), ctx.getPackageName());
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            Log.w(TAG, "Could not read the installer: " + e);
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String readInstallerPackage(PackageManager packages, String packageName)
+            throws PackageManager.NameNotFoundException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return packages.getInstallSourceInfo(packageName).getInstallingPackageName();
+        }
+        return packages.getInstallerPackageName(packageName);
     }
 
     private static Release findApkAsset(String tag, JSONArray assets) throws JSONException {

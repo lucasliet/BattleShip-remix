@@ -1,11 +1,8 @@
 ## Highlights
 
-- **One Android APK for both 32-bit and 64-bit ARM.** If you installed `BattleShip-Remix-android-armeabi-v7a.apk`
-  from `v2.0.1-port.20`, the in-game updater won't find this release. **Download `BattleShip-Remix-android.apk`
-  and install it over your existing app once. Do not uninstall first.** Future updates use the new file automatically.
-- **Desktop save import is now in the menu only.** If your launcher starts with a fresh save, go to
-  **Settings > General > Import Older Save** in the game, restart and confirm. The game no longer asks on first launch.
-  Importing also brings over older settings when available. Replaced files are backed up as `.before-import`.
+- **Android: your launcher now handles the updates.** If Quiver Launcher or RecompLauncher installed the game, it no longer
+  offers its own update when it opens. If you already updated from inside the game, it keeps offering updates until you
+  install a version through the launcher. Installs from the release page still update in the game.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the

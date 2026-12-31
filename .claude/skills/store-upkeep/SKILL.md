@@ -17,6 +17,10 @@ Page layouts below were seen in December 2026 and can change: trust the live pag
 | RecompStore | PS5 | same hub, PS5 "Your apps"; public page https://recompstore.com/game/PPSA99264 | download version, reports, comments |
 | Homebrew App Store | Switch | `packages/BattleShip-Remix/` in https://github.com/fortheusers/switch-hbas-repo | version after a release, open PRs |
 
+On Android the game skips its own update check when Quiver Launcher or RecompLauncher installed it ("In-game updater" in
+`docs/remix/build_and_roms.md`). It knows them by package id, so a launcher that changes its id needs the new one in
+`InstallerPolicy`.
+
 ## What needs the owner's yes
 
 Reading is free. Everything players or store staff can see is published in the owner's name, so show the final text and
