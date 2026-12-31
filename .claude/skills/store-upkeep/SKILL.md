@@ -95,6 +95,8 @@ by itself; Releases shows the date. Don't tell players there that a fix is out, 
 For releases with two Android APKs, check the Processor column on both rows. Quiver can mark both as `Any` despite
 the `armeabi-v7a` filename. The picker offers `arm` for the 32-bit APK and `arm64` for the standard APK. Get approval
 before changing these settings, and verify which file the client offers on each architecture after the release goes live.
+When the same filename switches from arm64 to both ARM ABIs, check for an inherited `arm64` override. Verify both
+`lib/` directories in the APK before selecting `universal` for that release. Keep older single-ABI builds classified separately.
 
 **Install & saves** is a single JSON that Quiver staff review before players get it:
 
@@ -114,8 +116,8 @@ before changing these settings, and verify which file the client offers on each 
   manifest change, check that the published release understands it. The copy in use is at
   `https://cdn.quiverlauncher.com/v1/apps/super-smash-bros-battleship-remix/setup-file.json`.
 - By default the manifest wins over this setup's `setupFiles`, and once its `prepare` step has worked the game starts with
-  `{data}`, the `recompdata` folder in the app's folder, as its data folder. The game asks the player to import an older save,
-  and `saves.locations` must follow. `"setupSource": "catalog"` makes Quiver skip the manifest's files and `prepare` step.
+  `{data}`, the `recompdata` folder in the app's folder, as its data folder. `saves.locations` must follow.
+  `"setupSource": "catalog"` makes Quiver skip the manifest's files and `prepare` step.
   Its source describes that key as pinned by staff. Don't propose it to work around one release: it stays on for the later
   ones, which then lose the automatic setup. The source is public: https://github.com/QuiverLauncher/quiver-launcher
   (`port_setup.rs`, `port_prepare.rs`, `store.tsx`).
@@ -131,8 +133,11 @@ before changing these settings, and verify which file the client offers on each 
   Report Bugs" on the GitHub issues link, and the description true to how the launcher updates the game.
 - **After a release:** "Check for a New Release" on that page queues it; players get it after a VirusTotal scan. The hub's "Add
   save folders" and "Setup Missing" notices are about the PC game's manifest, not the PS5 app, and there is nothing to fill in.
-- **Android APKs:** check the actual Android download link on the public game page. The hub can show a release as live while
-  the public page offers only the standard arm64 APK. That link alone does not establish which APK the Android client installs.
+- **Android APKs:** the team confirmed the public page has one Android link per game. Check the actual download and both
+  ARM ABIs inside it. The [Android guide](https://github.com/elripalda/RecompLauncher/blob/main/docs/ANDROID.md)
+  says the catalog prefers an arm64 or universal APK when a release has several. The client installs the APK named by the
+  Android catalog; it can reject an incompatible device, but does not pick another APK from that release based on the device ABI.
+  Before planning a 32-bit test, inspect the launcher APK itself: the v0.95.0-beta.3 release contains only `arm64-v8a` code.
 - **Launcher features:** they come from the `recomplauncher.json` inside the release packages, not from the page. One that
   is only in the repository doesn't reach players here, unlike on Quiver. Behaviour, limits and tests: "RecompLauncher
   (desktop)" in `docs/remix/build_and_roms.md`. Before changing it, read the guide
@@ -144,7 +149,8 @@ before changing these settings, and verify which file the client offers on each 
 - **Not allowed** in the guide lists what gets a release sent back: read it before changing how the game starts or where it
   keeps files. It forbids copying old files into `{data}` on the first start. The launcher's backups follow a move only
   between places that a manifest or its catalog named, so saves from before our first manifest are not carried over:
-  the game asks the player to import them ("Save import" in `docs/remix/build_and_roms.md`).
+  the team asked for menu-only import and no old paths in the manifest. Direct players to Settings > General >
+  Import Older Save, then restart and confirm ("Save import" in `docs/remix/build_and_roms.md`).
 - The guide asks for a promotional badge in the README. The owner does not want it: do not add it.
 - **Team contact:** Messages > RecompStore Team, the same chat for both sites. The other channels are general chat. The page
   is `/dev?tab=messages&view=msgs`; a second, hidden message box exists in it, so use the one whose placeholder is
