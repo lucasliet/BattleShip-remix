@@ -20,13 +20,6 @@ struct SaveImportFolders {
 /** What the player already said, kept in save-import.txt of the data folder. */
 enum class SaveImportState { Unanswered, Declined, Requested, Imported };
 
-/** Which question to ask at this launch. */
-enum class SaveImportOffer {
-    None,
-    FirstLaunch, /* the data folder has no save yet */
-    Replace      /* the player asked for the import in the menu */
-};
-
 /**
  * Tells whether the old folder holds a save that can be imported.
  * @param folders Folders of the import.
@@ -50,12 +43,11 @@ SaveImportState readSaveImportState(const std::filesystem::path& dataHome);
 void writeSaveImportState(const std::filesystem::path& dataHome, SaveImportState state);
 
 /**
- * Decides which question this launch asks, without changing anything.
+ * Checks for a pending import from the game's menu.
  * @param folders Folders of the import.
- * @return None when there is nothing to import, the player already answered, or the data folder has a save and the
- * import was not requested.
+ * @return true only when the player requested an import and the older save is still available.
  */
-SaveImportOffer chooseSaveImportOffer(const SaveImportFolders& folders);
+bool shouldConfirmSaveImport(const SaveImportFolders& folders);
 
 /**
  * Copies the old save, and the old settings when they exist, over the ones of the data folder. The old files are not

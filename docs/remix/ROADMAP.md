@@ -66,6 +66,10 @@ they follow `AGENTS.md` ("Releases") and `build_and_roms.md`.
 
 - [ ] RecompLauncher support: `recomplauncher.json`, `--prepare`, `--game` and the launcher's data folder. See
   "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
+- [x] Menu-only [save import](build_and_roms.md#save-import): Linux offscreen first launch, menu request, cancel,
+  failed copy, replacement, backups and standalone control passed. The launcher itself remains open above.
+- [x] One Android APK for both ARM ABIs: local build, alignment and native library checks passed.
+  See [Android build](build_and_roms.md#android-build-battleship-and-battleship-remix) for the test limits.
 - [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
 - [x] Data folder priority (#36): checked `--prepare` precedence and duplicate C mods at startup, Rescan and Hot Reload
   on Linux. See [Portable mode](build_and_roms.md#portable-mode-linux-desktop) and the

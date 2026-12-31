@@ -9,8 +9,8 @@
 namespace ssb64 {
 
 /**
- * Asks whether to import the save made before the launcher support, and imports it when the player accepts. Does
- * nothing without a launcher, without an old save or when the player already answered. Must run after the log opens,
+ * Sets up the menu and confirms an import only when the player requested it there on a previous run.
+ * Does nothing without a launcher. Must run after the log opens,
  * before any data file is opened, and never with --prepare, which has no window.
  * @param previousShipHome SHIP_HOME as it was before the launcher's folder replaced it, or empty.
  */

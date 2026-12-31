@@ -118,8 +118,7 @@ so the NDK can't be fetched there). `arm64-v8a` keeps the historical
 `-Pssb64.abis=<abi>`, so the release path itself is the authoritative
 real-toolchain check for the per-ABI dependency build.
 
-`release-remix.yml` does the same for the Remix: `BattleShip-Remix-android.apk` is arm64-v8a and
-`BattleShip-Remix-android-armeabi-v7a.apk` is the 32-bit one. The updater downloads the APK of the ABI that is running.
+`release-remix.yml` builds `BattleShip-Remix-android.apk` with both ARM ABIs. The updater uses that name on both.
 
 ### Emulator
 
@@ -227,7 +226,7 @@ ran as `app_process32`.
 - **Stages:** Mario and Kirby CPUs on the 132 Remix stages that are not bonus stages, about 8 s each.
 - **Modes:** VS and 1P character select into a match, results, Training, Multi-Man, Remix 1P, All-Star, Bonus 3, one Break the
   Targets and two Break the Platforms stages. Home-Run Contest was only opened up to its character select.
-- **Updater:** it looks for `BattleShip-Remix-android-armeabi-v7a.apk`.
+- **Updater:** the 32-bit build tested here (`v2.0.1-port.20`) looked for `BattleShip-Remix-android-armeabi-v7a.apk`.
 - **Result:** no crash that the 64-bit desktop build does not have. Some bonus stages forced into a VS match crash,
   and the desktop build crashes there too.
 

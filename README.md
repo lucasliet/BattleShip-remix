@@ -137,10 +137,9 @@ game data and starts the game. The save, settings, logs and `mods/` then stay in
 
 The game's page in the launcher also has the most used options of the game's menu. Close the game before changing them there.
 
-A copy played in a launcher before this support kept its files elsewhere. The first time the launcher's folder has no save
-and the game finds an older one, it asks whether to import that save and its settings. **Settings > General > Import Older
-Save** in the game's menu does it later. The older files are never changed, and the ones an import replaces are kept as
-`.before-import` files.
+A copy played in a launcher before this support kept its files elsewhere. If the game finds an older save, choose
+**Settings > General > Import Older Save** in the game's menu, restart the game and confirm. This also imports the older
+settings if present. The older files stay in place, and the files they replace are kept as `.before-import` backups.
 
 Mods are not imported: close the game and copy `mods/` into `recompdata`. The older files are in the game's folder on
 Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/` on macOS.

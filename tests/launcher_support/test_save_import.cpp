@@ -51,15 +51,19 @@ struct ImportScratch {
     fs::path newFile(const std::string& name) const { return folders.dataHome / name; }
 };
 
-void testOldSaveIsOfferedOnlyOnce() {
+void testEmptyLauncherFolderRequiresMenuRequest() {
     const ImportScratch scratch;
-    CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::None);
+    CHECK(!shouldConfirmSaveImport(scratch.folders));
     writeText(scratch.oldFile("ssb64_save.bin"), "old");
-    CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::FirstLaunch);
+    CHECK(hasImportableSave(scratch.folders));
+    CHECK(!shouldConfirmSaveImport(scratch.folders));
+    CHECK(!fs::exists(scratch.newFile("save-import.txt")));
+    writeSaveImportState(scratch.folders.dataHome, SaveImportState::Requested);
+    CHECK(shouldConfirmSaveImport(scratch.folders));
     for (const SaveImportState state : { SaveImportState::Declined, SaveImportState::Imported }) {
         writeSaveImportState(scratch.folders.dataHome, state);
         CHECK(readSaveImportState(scratch.folders.dataHome) == state);
-        CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::None);
+        CHECK(!shouldConfirmSaveImport(scratch.folders));
     }
 }
 
@@ -67,11 +71,11 @@ void testSaveOfTheLauncherIsReplacedOnlyWhenRequested() {
     const ImportScratch scratch;
     writeText(scratch.oldFile("ssb64_save.bin"), "old");
     writeText(scratch.newFile("ssb64_save.bin"), "new");
-    CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::None);
+    CHECK(!shouldConfirmSaveImport(scratch.folders));
     writeSaveImportState(scratch.folders.dataHome, SaveImportState::Requested);
-    CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::Replace);
+    CHECK(shouldConfirmSaveImport(scratch.folders));
     fs::remove(scratch.oldFile("ssb64_save.bin"));
-    CHECK(chooseSaveImportOffer(scratch.folders) == SaveImportOffer::None);
+    CHECK(!shouldConfirmSaveImport(scratch.folders));
 }
 
 void testUnusableOldSaveIsNotOffered() {
@@ -182,7 +186,7 @@ void testUnreadableOldSaveDoesNotThrow() {
 } // namespace
 
 int runSaveImportTests() {
-    testOldSaveIsOfferedOnlyOnce();
+    testEmptyLauncherFolderRequiresMenuRequest();
     testSaveOfTheLauncherIsReplacedOnlyWhenRequested();
     testUnusableOldSaveIsNotOffered();
     testSameFolderIsNotOffered();

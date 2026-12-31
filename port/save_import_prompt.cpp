@@ -87,19 +87,12 @@ fs::path findOldHome(const std::string& previousShipHome) {
 
 /**
  * Writes the question for the player.
- * @param offer Question to ask.
  * @return Text of the message box.
  */
-std::string describeOffer(SaveImportOffer offer) {
+std::string describeOffer() {
     const std::string source = "\n\n" + sFolders.oldHome.string() + "\n\n";
-    if (offer == SaveImportOffer::Replace) {
-        return "Replace your current save and settings\nwith the ones in this folder?" + source +
-               "The current ones are kept as \"before-import\" files\nin the launcher's folder for this game.";
-    }
-    return "Your launcher now keeps the save and settings of this game\nin its own folder. "
-           "An older save was found here:" + source +
-           "Import that save and its settings?\nThe old files stay where they are. Mods are not copied.\n\n"
-           "You can also do it later in the game's menu:\nSettings > General.";
+    return "Replace your current save and settings\nwith the ones in this folder?" + source +
+           "The current ones are kept as \"before-import\" files\nin the launcher's folder for this game.";
 }
 
 /**
@@ -116,10 +109,9 @@ std::optional<Answer> readTestAnswer() {
 
 /**
  * Shows the question and waits for the player.
- * @param offer Question to ask.
  * @return The answer, or NotAsked when the box could not be shown or was closed without a choice.
  */
-Answer askPlayer(SaveImportOffer offer) {
+Answer askPlayer() {
     if (const std::optional<Answer> answer = readTestAnswer()) {
         return *answer;
     }
@@ -129,7 +121,7 @@ Answer askPlayer(SaveImportOffer offer) {
         { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, kImportButton, "Import" },
         { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Not now" },
     };
-    const std::string text = describeOffer(offer);
+    const std::string text = describeOffer();
     SDL_MessageBoxData box = {};
     box.flags = SDL_MESSAGEBOX_INFORMATION;
     box.title = SSB64_APP_NAME;
@@ -189,11 +181,10 @@ void offerSaveImport(const std::string& previousShipHome) {
     }
     try {
         sFolders = { findOldHome(previousShipHome), fs::path(*dataHome) };
-        const SaveImportOffer offer = chooseSaveImportOffer(sFolders);
-        if (offer == SaveImportOffer::None) {
+        if (!shouldConfirmSaveImport(sFolders)) {
             return;
         }
-        const Answer answer = askPlayer(offer);
+        const Answer answer = askPlayer();
         if (answer == Answer::Import) {
             importAndReport();
         } else if (answer == Answer::Decline) {

@@ -201,18 +201,7 @@ jobs:
 
   build-android:
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        # AppUpdater.java downloads the APK of its own ABI by these file names.
-        include:
-          - abi: arm64-v8a
-            apk: BattleShip-Remix-android.apk
-            artifact: remix-android
-          - abi: armeabi-v7a
-            apk: BattleShip-Remix-android-armeabi-v7a.apk
-            artifact: remix-android-armeabi-v7a
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -252,22 +241,25 @@ jobs:
       - name: Build APK
         working-directory: android
         run: |
-          ./gradlew --no-daemon assembleRelease -Pssb64.version=remix -Pssb64.abis=${{ matrix.abi }} \
+          ./gradlew --no-daemon assembleRelease -Pssb64.version=remix -Pssb64.abis=arm64-v8a,armeabi-v7a \
             -Pssb64.versionName="${BATTLESHIP_VERSION:-$GITHUB_REF_NAME}" -Pssb64.versionCode="$(git rev-list --count HEAD)"
       - name: Stage APK
         run: |
           mkdir -p dist/android
           shopt -s nullglob
           apk=(android/app/build/outputs/apk/release/app-release*.apk)
-          if (( ${#apk[@]} == 0 )); then
-            echo "::error::no APK produced under android/app/build/outputs/apk/release/"
+          if (( ${#apk[@]} != 1 )); then
+            echo "::error::expected one universal APK, found ${#apk[@]}"
             exit 1
           fi
-          cp "${apk[0]}" dist/android/${{ matrix.apk }}
+          for abi in arm64-v8a armeabi-v7a; do
+            unzip -tq "${apk[0]}" "lib/$abi/libmain.so" "lib/$abi/libtorch_runner.so" "lib/$abi/libSDL2.so" "lib/$abi/libc++_shared.so"
+          done
+          cp "${apk[0]}" dist/android/BattleShip-Remix-android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: dist/android/${{ matrix.apk }}
+          name: remix-android
+          path: dist/android/BattleShip-Remix-android.apk
           if-no-files-found: error
 
   build-ps5:
@@ -329,7 +321,6 @@ jobs:
             artifacts/BattleShip-Remix-windows-x64.zip
             artifacts/BattleShip-Remix-switch.zip
             artifacts/BattleShip-Remix-android.apk
-            artifacts/BattleShip-Remix-android-armeabi-v7a.apk
             artifacts/BattleShip-Remix-ps5-PPSA99264.zip
             artifacts/SHA256SUMS.txt
           body_path: .github/release-notes.md

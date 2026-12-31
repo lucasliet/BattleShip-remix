@@ -162,16 +162,9 @@ void writeSaveImportState(const fs::path& dataHome, SaveImportState state) {
     }
 }
 
-SaveImportOffer chooseSaveImportOffer(const SaveImportFolders& folders) {
-    if (!hasImportableSave(folders)) {
-        return SaveImportOffer::None;
-    }
-    const SaveImportState state = readSaveImportState(folders.dataHome);
-    if (state == SaveImportState::Requested) {
-        return SaveImportOffer::Replace;
-    }
-    const bool isFirstLaunch = state == SaveImportState::Unanswered && !isTaken(folders.dataHome / kSaveName);
-    return isFirstLaunch ? SaveImportOffer::FirstLaunch : SaveImportOffer::None;
+bool shouldConfirmSaveImport(const SaveImportFolders& folders) {
+    return !folders.dataHome.empty() && readSaveImportState(folders.dataHome) == SaveImportState::Requested &&
+           hasImportableSave(folders);
 }
 
 void importOldSave(const SaveImportFolders& folders) {
