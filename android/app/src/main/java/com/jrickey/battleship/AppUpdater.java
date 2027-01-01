@@ -1,10 +1,13 @@
 package com.jrickey.battleship;
 
+import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -30,6 +33,8 @@ public final class AppUpdater {
         "https://api.github.com/repos/lucasliet/BattleShip-remix/releases/latest";
     /** The release workflow bundles both ARM ABIs in one APK. */
     private static final String APK_NAME = "BattleShip-Remix-android.apk";
+    /** RecompLauncher opens every game with this extra set to "1", and asks it not to update itself then. */
+    private static final String RECOMPLAUNCHER_EXTRA = "RECOMPLAUNCHER";
     private static final String DOWNLOAD_URL_PREFIX = "https://github.com/";
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS = 15000;
@@ -62,6 +67,24 @@ public final class AppUpdater {
         return "remix".equals(BuildConfig.SSB64_VERSION)
             && !BuildConfig.DEBUG
             && BuildConfig.VERSION_NAME.startsWith("v");
+    }
+
+    /**
+     * Whether a launcher updates this copy: RecompLauncher opened it, or Quiver Launcher or RecompLauncher installed
+     * it. An update installed from inside the game makes the game its own installer, so from then on only the first
+     * one holds, until a launcher installs a version over it.
+     */
+    public static boolean isUpdatedByLauncher(Activity activity) {
+        if (InstallerPolicy.isOpenedByRecompLauncher(activity.getIntent().getStringExtra(RECOMPLAUNCHER_EXTRA))) {
+            Log.i(TAG, "Updates left to RecompLauncher, which opened the game");
+            return true;
+        }
+        String installer = installerPackage(activity);
+        boolean updatedByLauncher = InstallerPolicy.isUpdatedByLauncher(installer);
+        if (updatedByLauncher) {
+            Log.i(TAG, "Updates left to the launcher (" + installer + ")");
+        }
+        return updatedByLauncher;
     }
 
     /**
@@ -109,6 +132,24 @@ public final class AppUpdater {
             installer.abandonSession(sessionId);
             throw e;
         }
+    }
+
+    private static String installerPackage(Context ctx) {
+        try {
+            return readInstallerPackage(ctx.getPackageManager(), ctx.getPackageName());
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            Log.w(TAG, "Could not read the installer: " + e);
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String readInstallerPackage(PackageManager packages, String packageName)
+            throws PackageManager.NameNotFoundException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return packages.getInstallSourceInfo(packageName).getInstallingPackageName();
+        }
+        return packages.getInstallerPackageName(packageName);
     }
 
     private static Release findApkAsset(String tag, JSONArray assets) throws JSONException {

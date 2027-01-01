@@ -70,6 +70,10 @@ they follow `AGENTS.md` ("Releases") and `build_and_roms.md`.
   failed copy, replacement, backups and standalone control passed. The launcher itself remains open above.
 - [x] One Android APK for both ARM ABIs: local build, alignment and native library checks passed.
   See [Android build](build_and_roms.md#android-build-battleship-and-battleship-remix) for the test limits.
+- [ ] Android updates left to Quiver Launcher or RecompLauncher when one of them installed the game, or when RecompLauncher
+  opened it ([In-game updater](build_and_roms.md#in-game-updater)). On an Android 14 emulator, a catalogue install through
+  each launcher recorded it as the installer, and the boot flow passed for each installer and for Play in RecompLauncher.
+  Open until it is checked on a phone.
 - [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
 - [x] Data folder priority (#36): checked `--prepare` precedence and duplicate C mods at startup, Rescan and Hot Reload
   on Linux. See [Portable mode](build_and_roms.md#portable-mode-linux-desktop) and the
