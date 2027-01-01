@@ -1,0 +1,8 @@
+== First commit 58028ab, sideloaded APK, Play tapped in RecompLauncher 0.95.0-beta.3 | installer=null
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"
+== Second commit 2fd24c4, sideloaded APK, Play tapped in RecompLauncher 0.95.0-beta.3 | installer=null
+01-01 14:52:57.629  8032  8032 I ssb64.updater: Updates left to RecompLauncher, which opened the game
+01-01 14:52:57.629  8032  8032 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity

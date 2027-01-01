@@ -1,0 +1,21 @@
+# PR #42, first commit 58028ab
+== before-com.quiverlauncher.app | installer=com.quiverlauncher.app | extras: 
+01-01 14:49:25.711  5014  5014 I ssb64.updater: Updates left to the launcher (com.quiverlauncher.app)
+01-01 14:49:25.714  5014  5014 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity
+== before-com.recomplauncher.app | installer=com.recomplauncher.app | extras: 
+01-01 14:49:43.261  5713  5713 I ssb64.updater: Updates left to the launcher (com.recomplauncher.app)
+01-01 14:49:43.261  5713  5713 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity
+== before-dev.lucasliet.battleship.remix | installer=dev.lucasliet.battleship.remix | extras: 
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"
+== before-com.google.android.packageinstaller | installer=com.google.android.packageinstaller | extras: 
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"
+== before-self-openedByRecompLauncher | installer=dev.lucasliet.battleship.remix | extras: --es RECOMPLAUNCHER 1
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"

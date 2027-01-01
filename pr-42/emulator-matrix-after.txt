@@ -1,0 +1,21 @@
+# PR #42, second commit 2fd24c4
+== after-com.quiverlauncher.app | installer=com.quiverlauncher.app | extras: 
+01-01 14:50:39.290  6576  6576 I ssb64.updater: Updates left to the launcher (com.quiverlauncher.app)
+01-01 14:50:39.290  6576  6576 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity
+== after-com.recomplauncher.app | installer=com.recomplauncher.app | extras: 
+01-01 14:50:52.213  6720  6720 I ssb64.updater: Updates left to the launcher (com.recomplauncher.app)
+01-01 14:50:52.213  6720  6720 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity
+== after-dev.lucasliet.battleship.remix | installer=dev.lucasliet.battleship.remix | extras: 
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"
+== after-com.google.android.packageinstaller | installer=com.google.android.packageinstaller | extras: 
+top: .BootActivity
+text="Update available"
+text="BattleShip Remix v2.0.1-port.21 is available (installed: v2.0.1-port.20). Download and install it now?"
+== after-self-openedByRecompLauncher | installer=dev.lucasliet.battleship.remix | extras: --es RECOMPLAUNCHER 1
+01-01 14:51:28.576  7210  7210 I ssb64.updater: Updates left to RecompLauncher, which opened the game
+01-01 14:51:28.576  7210  7210 I ssb64.boot: Assets ready, launching BattleShipActivity
+top: .BattleShipActivity
