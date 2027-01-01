@@ -1,5 +1,6 @@
 package com.jrickey.battleship;
 
+import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -32,6 +33,8 @@ public final class AppUpdater {
         "https://api.github.com/repos/lucasliet/BattleShip-remix/releases/latest";
     /** The release workflow bundles both ARM ABIs in one APK. */
     private static final String APK_NAME = "BattleShip-Remix-android.apk";
+    /** RecompLauncher opens every game with this extra set to "1", and asks it not to update itself then. */
+    private static final String RECOMPLAUNCHER_EXTRA = "RECOMPLAUNCHER";
     private static final String DOWNLOAD_URL_PREFIX = "https://github.com/";
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS = 15000;
@@ -67,12 +70,16 @@ public final class AppUpdater {
     }
 
     /**
-     * Whether the launcher that installed this copy also updates it (Quiver Launcher, RecompLauncher). An update
-     * installed from inside the game makes the game its own installer, so this is false from then on, until a
-     * launcher installs a version over it.
+     * Whether a launcher updates this copy: RecompLauncher opened it, or Quiver Launcher or RecompLauncher installed
+     * it. An update installed from inside the game makes the game its own installer, so from then on only the first
+     * one holds, until a launcher installs a version over it.
      */
-    public static boolean isUpdatedByLauncher(Context ctx) {
-        String installer = installerPackage(ctx);
+    public static boolean isUpdatedByLauncher(Activity activity) {
+        if (InstallerPolicy.isOpenedByRecompLauncher(activity.getIntent().getStringExtra(RECOMPLAUNCHER_EXTRA))) {
+            Log.i(TAG, "Updates left to RecompLauncher, which opened the game");
+            return true;
+        }
+        String installer = installerPackage(activity);
         boolean updatedByLauncher = InstallerPolicy.isUpdatedByLauncher(installer);
         if (updatedByLauncher) {
             Log.i(TAG, "Updates left to the launcher (" + installer + ")");

@@ -13,6 +13,13 @@ public final class InstallerPolicyTest {
         }
     }
 
+    private static void assertOpenedByRecompLauncher(boolean expected, String recompLauncherExtra) {
+        boolean actual = InstallerPolicy.isOpenedByRecompLauncher(recompLauncherExtra);
+        if (expected != actual) {
+            throw new AssertionError(recompLauncherExtra + ": expected " + expected + " but got " + actual);
+        }
+    }
+
     private static void shouldLeaveUpdatesToLauncher_whenQuiverInstalledTheGame() {
         assertUpdatedByLauncher(true, "com.quiverlauncher.app");
     }
@@ -36,6 +43,13 @@ public final class InstallerPolicyTest {
         assertUpdatedByLauncher(false, "");
     }
 
+    private static void shouldLeaveUpdatesToLauncher_onlyWhenRecompLauncherOpenedTheGame() {
+        assertOpenedByRecompLauncher(true, "1");
+        assertOpenedByRecompLauncher(false, null);
+        assertOpenedByRecompLauncher(false, "");
+        assertOpenedByRecompLauncher(false, "0");
+    }
+
     private static void run(String name, Runnable test) {
         test.run();
         sTestsRun++;
@@ -53,6 +67,8 @@ public final class InstallerPolicyTest {
                 InstallerPolicyTest::shouldSelfUpdate_whenTheGameUpdatedItself);
         run("shouldSelfUpdate_whenTheInstallerIsUnknown",
                 InstallerPolicyTest::shouldSelfUpdate_whenTheInstallerIsUnknown);
+        run("shouldLeaveUpdatesToLauncher_onlyWhenRecompLauncherOpenedTheGame",
+                InstallerPolicyTest::shouldLeaveUpdatesToLauncher_onlyWhenRecompLauncherOpenedTheGame);
         System.out.println("All " + sTestsRun + " tests passed.");
     }
 }

@@ -1,8 +1,9 @@
 ## Highlights
 
 - **Android: your launcher now handles the updates.** If Quiver Launcher or RecompLauncher installed the game, it no longer
-  offers its own update when it opens. If you already updated from inside the game, it keeps offering updates until you
-  install a version through the launcher. Installs from the release page still update in the game.
+  offers its own update when it opens, and neither does a game opened from RecompLauncher. If you use Quiver Launcher and
+  already updated from inside the game, it keeps offering updates until you install a version through the launcher.
+  Installs from the release page still update in the game.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
